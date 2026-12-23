@@ -12,7 +12,8 @@ export function safeNext(value: string | null | undefined): string {
   // Must be an absolute path, and must NOT be protocol-relative ("//host") or a
   // full URL ("https://", "javascript:").
   if (!value.startsWith("/") || value.startsWith("//")) return DEFAULT_NEXT;
-  if (value.includes("://") || value.includes("\\")) return DEFAULT_NEXT;
+  // Browsers drop tabs and newlines, so "/\t/host" would become "//host".
+  if (value.includes("://") || /[\\\s]/.test(value)) return DEFAULT_NEXT;
   return value;
 }
 

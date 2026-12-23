@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect } from "react";
 import { Link } from "@/components/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Mail, User, UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -16,7 +16,6 @@ const initial: ActionState = { status: "idle" };
 
 export function RegisterForm() {
   const t = useT();
-  const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [state, action, pending] = useActionState(registerAction, initial);
@@ -27,10 +26,10 @@ export function RegisterForm() {
 
   useEffect(() => {
     if (state.status === "success") {
-      router.push(next);
-      router.refresh();
+      // A full load, once: `next` may be a route handler that creates the CV.
+      window.location.assign(next);
     }
-  }, [state.status, next, router]);
+  }, [state.status, next]);
 
   return (
     <AuthCard
