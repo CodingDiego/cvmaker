@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
-import { withWorkflow } from "workflow/next";
 import { withBotId } from 'botid/next/config';
 
 // Resolve the `@premium` import. Premium designs live in the private `/.premium`
@@ -9,22 +8,16 @@ import { withBotId } from 'botid/next/config';
 // the real designs are merged into the template registry; otherwise the
 // open-source build falls back to an empty stub. This keeps premium code out of
 // the public repo entirely while letting both builds compile cleanly.
-const hasPremiumOverlay = existsSync(path.join(process.cwd(), ".premium", "index.ts"));
-const premiumAlias = hasPremiumOverlay
-  ? "./.premium/index.ts"
+const premiumAlias = existsSync(path.join(process.cwd(), ".premium", "designs.ts"))
+  ? "./.premium/designs.ts"
   : "./src/templates/premium-empty.ts";
-// Server-only export renderers for premium designs (kept out of client bundles).
-const premiumRenderAlias = hasPremiumOverlay
-  ? "./.premium/render.ts"
-  : "./src/templates/premium-render-empty.ts";
 
 // Strong Content-Security-Policy + hardening headers for free-cv.com.
 // Notes:
 //  - script/style use 'unsafe-inline': Next's App Router injects inline
 //    bootstrap without a nonce, and base-ui/Tailwind/the resume renderer emit
 //    inline styles. Every other directive is locked down.
-//  - img allows data:/blob: (resume photos are data URLs) + the public Blob
-//    store (shared PDF/DOCX/preview assets).
+//  - img allows data:/blob: (resume photos are data URLs).
 //  - Polar checkout is a top-level redirect (not framed), so it only needs
 //    form-action, not frame-src.
 const csp = [
@@ -35,9 +28,9 @@ const csp = [
   "form-action 'self' https://polar.sh https://sandbox.polar.sh https://buy.polar.sh",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.public.blob.vercel-storage.com",
+  "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "frame-src 'self'",
@@ -118,10 +111,11 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   serverExternalPackages: ["@node-rs/argon2", "@react-pdf/renderer"],
+  // The PDF renderer reads its fonts from disk at runtime.
+  outputFileTracingIncludes: { "/api/cvs/*/export": ["./src/templates/fonts/*.ttf"] },
   turbopack: {
     resolveAlias: {
       "@premium": premiumAlias,
-      "@premium/render": premiumRenderAlias,
     },
   },
   async headers() {
@@ -173,4 +167,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withWorkflow(withBotId(nextConfig));
+export default withBotId(nextConfig);

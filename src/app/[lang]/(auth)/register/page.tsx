@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { RegisterForm } from "@/components/auth/register-form";
@@ -19,7 +20,10 @@ export async function generateMetadata({
 }
 
 export default async function RegisterPage() {
-  if (await getCurrentUser()) redirect("/dashboard");
+  // Signing in sets cookies, which re-renders this page in the same response.
+  // Leave that navigation to the form: only it knows the `?next=` destination.
+  const signingIn = (await headers()).has("next-action");
+  if (!signingIn && (await getCurrentUser())) redirect("/dashboard");
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
       <RegisterForm />

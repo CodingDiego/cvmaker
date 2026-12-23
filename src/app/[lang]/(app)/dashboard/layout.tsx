@@ -31,7 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <SiteHeader />
       </Suspense>
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-        <div className="grid gap-6 md:grid-cols-[200px_1fr]">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
           <aside className="md:sticky md:top-20 md:self-start">
             <DashboardNav />
           </aside>

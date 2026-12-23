@@ -12,7 +12,7 @@
     "getStarted": "Começar"
   },
   "footer": {
-    "tagline": "Currículos gratuitos e compatíveis com ATS. Crie, compartilhe por link e exporte para PDF ou DOCX em minutos.",
+    "tagline": "Currículos gratuitos e compatíveis com ATS. Escreva uma vez, troque de design e exporte para PDF ou DOCX.",
     "product": "Produto",
     "account": "Conta",
     "legal": "Legal",
@@ -30,7 +30,6 @@
   "nav": {
     "sectionsAria": "Seções do painel",
     "myCvs": "Meus currículos",
-    "assets": "Arquivos",
     "billing": "Pagamentos",
     "sessions": "Sessões",
     "security": "Segurança",
@@ -60,7 +59,11 @@
       { "value": "DOCX", "label": "exportação editável em Word" },
       { "value": "ZIP", "label": "um clique para todos os formatos" }
     ],
-    "heroBadges": ["Texto compatível com ATS", "Exportações editáveis", "Compartilhamento público"],
+    "heroBadges": [
+      "Texto compatível com ATS",
+      "Exportações editáveis",
+      "Sem marca d’água"
+    ],
     "workflowTitle": "Como o CVMaker funciona",
     "workflow": [
       {
@@ -69,7 +72,7 @@
       },
       {
         "title": "Edite uma vez",
-        "description": "Suas seções, ordem, cor de destaque e tipografia são reaproveitadas em todos os designs."
+        "description": "Seu texto, a ordem das seções e a cor de destaque passam para qualquer design."
       },
       {
         "title": "Exporte direto",
@@ -81,15 +84,15 @@
     "trust": [
       {
         "title": "ATS em primeiro lugar",
-        "description": "Cada exportação mantém o currículo como texto selecionável com hierarquia de seções previsível."
+        "description": "Cada exportação é texto real e selecionável, em ordem de leitura e com títulos de seção padrão."
       },
       {
-        "title": "Links para compartilhar",
-        "description": "Publique uma página de currículo pública com navegação, downloads e uma pré-visualização rápida e legível."
+        "title": "O que você vê é o arquivo",
+        "description": "A pré-visualização, o PDF e o Word usam o mesmo layout e as mesmas fontes: linhas e páginas não mudam no download."
       },
       {
-        "title": "Rascunhos privados",
-        "description": "Seus rascunhos ficam protegidos pela sua conta até você publicá-los."
+        "title": "Privado por padrão",
+        "description": "Só você pode abrir seus currículos. Não há links públicos, e ao excluir um currículo ele sai do nosso banco de dados."
       }
     ],
     "rangeTitle": "Variedade de modelos",
@@ -109,14 +112,12 @@
       "allTemplates": "Todos os modelos",
       "filterAria": "Filtrar por modelo",
       "noMatch": "Nenhum currículo corresponde à sua busca.",
-      "public": "Público",
       "samplePreview": "Prévia de exemplo",
       "edit": "Editar",
       "rename": "Renomear",
       "delete": "Excluir",
       "deleteTitle": "Excluir este currículo?",
       "deleteDescription": "“{title}” será excluído permanentemente. Isso não pode ser desfeito.",
-      "deleteDescriptionPublic": "“{title}” será excluído permanentemente, incluindo seu link público. Isso não pode ser desfeito.",
       "deleted": "Currículo excluído",
       "deleteError": "Não foi possível excluir este currículo",
       "moreActions": "Mais ações"
@@ -132,23 +133,6 @@
       "saving": "Salvando...",
       "saved": "Perfil salvo"
     },
-    "assets": {
-      "title": "Arquivos",
-      "subtitle": "Os arquivos ficam em um armazenamento privado. Ative o compartilhamento para publicar uma cópia sincronizada no armazenamento público; cada alteração é re-sincronizada automaticamente.",
-      "upload": "Enviar arquivo",
-      "empty": "Nenhum arquivo ainda. Envie um arquivo e depois ative o compartilhamento para publicar uma cópia pública.",
-      "syncing": "Sincronizando…",
-      "public": "Público",
-      "copyUrlAria": "Copiar URL pública",
-      "copied": "URL pública copiada",
-      "shareAria": "Compartilhar publicamente",
-      "deleteAria": "Excluir arquivo",
-      "sharing": "Compartilhando arquivo…",
-      "unsharing": "Removendo compartilhamento…",
-      "syncDesc": "A cópia pública está sincronizando em segundo plano.",
-      "uploaded": "Arquivo enviado",
-      "uploadFailed": "Falha no envio"
-    },
     "billing": {
       "title": "Pagamentos",
       "subtitle": "Gerencie sua assinatura, formas de pagamento e faturas.",
@@ -156,12 +140,17 @@
       "yourPlan": "Seu plano",
       "pro": "Pro",
       "free": "Grátis",
-      "proDescription": "Você está no Pro — todos os modelos premium e rascunhos ilimitados estão desbloqueados.",
-      "freeDescription": "Atualize para o Pro para desbloquear modelos premium e rascunhos ilimitados.",
+      "proDescription": "Você está no Pro: todos os modelos premium, até {cvs} currículos e {exports} downloads por dia.",
+      "freeDescription": "O Pro libera os modelos premium, {cvs} currículos e {exports} downloads por dia.",
       "upgrade": "Atualizar para o Pro",
       "portalTitle": "Portal do cliente Polar",
       "portalDescription": "Gerencie sua assinatura, formas de pagamento e faturas com segurança no Polar.",
-      "openPortal": "Abrir portal de pagamentos"
+      "openPortal": "Abrir portal de pagamentos",
+      "usageTitle": "Uso",
+      "usageCvs": "Currículos salvos",
+      "usageExports": "Downloads de hoje",
+      "usageReset": "Os downloads se renovam todos os dias às 00:00 UTC.",
+      "usageVerify": "Verifique seu e-mail para ter a cota grátis completa: {cvs} currículos e {exports} downloads por dia."
     },
     "security": {
       "title": "Segurança",
@@ -267,7 +256,7 @@
   "templates": {
     "count": "{free} modelos grátis + {pro} designs Pro",
     "title": "Escolha seu modelo",
-    "subtitle": "Comece com até {limit} rascunhos de currículo grátis, ou atualize para o Pro para desbloquear modelos premium e mais capacidade.",
+    "subtitle": "Guarde até {limit} currículos grátis. O Pro inclui os modelos premium e espaço para {pro}.",
     "searchPlaceholder": "Buscar modelos...",
     "searchAria": "Buscar modelos",
     "allFonts": "Todas as fontes",
@@ -305,7 +294,6 @@
     "titlePlaceholder": "Currículo sem título",
     "titleAria": "Título do currículo",
     "templateAria": "Modelo",
-    "fontAria": "Fonte",
     "accentColor": "Cor de destaque",
     "saving": "Salvando…",
     "saved": "Salvo",
@@ -314,34 +302,15 @@
     "preview": "Pré-visualização",
     "fullscreenAria": "Pré-visualização em tela cheia",
     "closePreviewAria": "Fechar pré-visualização",
-    "share": {
-      "button": "Compartilhar",
-      "dialogTitle": "Compartilhe seu currículo",
-      "dialogDescription": "Torne este currículo público para compartilhá-lo com um link. A cópia pública pode ser vista e baixada por qualquer pessoa.",
-      "emptyTitle": "Algumas seções estão vazias",
-      "emptyDescription": "Adicione detalhes ou remova as seções vazias antes de compartilhar: {sections}.",
-      "publicLink": "Link público",
-      "anyoneCanView": "Qualquer pessoa com o link pode ver",
-      "onlyYou": "Só você pode ver este currículo",
-      "copyLinkAria": "Copiar link",
-      "openLinkAria": "Abrir link",
-      "updateCopy": "Atualizar cópia pública",
-      "updateHint": "Editou seu currículo? Clique em “Atualizar cópia pública” para republicar a versão mais recente.",
-      "nowPublic": "Seu currículo agora é público",
-      "nowPublicDesc": "Qualquer pessoa com o link pode ver e baixar.",
-      "copyUpdated": "Cópia pública atualizada",
-      "sharingDisabled": "Compartilhamento desativado",
-      "updateError": "Não foi possível atualizar o compartilhamento",
-      "linkCopied": "Link copiado",
-      "emptyToast": "Há seções vazias: {sections}. Adicione detalhes ou remova-as antes de compartilhar."
-    },
     "export": {
       "button": "Exportar",
       "downloadAs": "Baixar como",
       "pdf": "PDF",
       "docx": "Word (DOCX)",
       "zip": "Todos os formatos (ZIP)",
-      "emptyToast": "Há seções vazias: {sections}. Adicione detalhes ou remova-as antes de exportar."
+      "empty": "Seu currículo está vazio. Preencha seus dados antes de baixar.",
+      "unsaved": "Suas últimas alterações ainda não foram salvas. Verifique sua conexão e tente de novo.",
+      "failed": "O download falhou. Tente de novo em instantes."
     },
     "photo": {
       "add": "Adicionar foto",
@@ -351,7 +320,8 @@
       "left": "Esquerda",
       "center": "Centro",
       "right": "Direita",
-      "alt": "Perfil"
+      "alt": "Perfil",
+      "error": "Não foi possível usar essa imagem. Tente um JPG ou PNG."
     },
     "actions": {
       "add": "Adicionar",
@@ -362,7 +332,6 @@
       "rename": "Renomear esta seção",
       "sectionTitleAria": "Título da seção {section}"
     },
-    "emptySection": "Esta seção está vazia — adicione detalhes ou remova-a antes de exportar.",
     "sections": {
       "personal": "Dados pessoais",
       "summary": "Resumo",
@@ -397,9 +366,7 @@
       "detailsOptional": "Detalhes (opcional)",
       "category": "Categoria",
       "skillsList": "Habilidades",
-      "skillLevelHint": "Nível % (opcional)",
       "skillNamePlaceholder": "Habilidade",
-      "skillLevelAria": "Nível de habilidade (0–100)",
       "addSkill": "Adicionar habilidade",
       "name": "Nome",
       "link": "Link",
@@ -413,7 +380,8 @@
       "customTitlePlaceholder": "Prêmios",
       "customItems": "Itens (um por linha)",
       "bulletsDefault": "Tópicos (um por linha)"
-    }
+    },
+    "languageAria": "Idioma do currículo"
   },
   "states": {
     "notFound": {
@@ -457,5 +425,19 @@
       "retry": "Recarregar editor",
       "back": "Voltar ao painel"
     }
+  },
+  "limits": {
+    "verify": "Verificar e-mail",
+    "cv_limit": "Você chegou aos seus {limit} currículos salvos. Exclua um para abrir espaço ou assine o Pro.",
+    "create_limit": "Você já criou {limit} currículos hoje. Poderá criar mais depois das {time}.",
+    "export_limit": "Você usou seus {limit} downloads de hoje. Eles se renovam às {time}.",
+    "save_limit": "Você chegou ao limite de salvamentos de hoje. Deixe esta aba aberta: suas alterações voltam a ser salvas depois das {time}.",
+    "too_fast": "Foram muitas ações de uma vez. Espere um minuto e tente de novo.",
+    "verify_to_create": "Verifique seu e-mail para criar mais currículos.",
+    "verify_to_export": "Você usou seus {limit} downloads de hoje. Verifique seu e-mail para ter mais.",
+    "template_requires_pro": "Este modelo é Pro. Assine o Pro ou troque este currículo para um modelo grátis.",
+    "document_too_large": "Este currículo está longo demais para salvar. Encurte algumas seções ou use uma foto menor.",
+    "invalid_document": "Algo neste currículo não pode ser salvo. Desfaça a última alteração e tente de novo.",
+    "invalid_section": "Não é possível salvar a seção “{section}”: está longa demais ou tem um valor que não aceitamos."
   }
 }

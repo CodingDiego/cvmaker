@@ -25,40 +25,9 @@ function optional(name: string): string | undefined {
 export const env = {
   // Database (Neon) — required for the app to function.
   databaseUrl: () => required("DATABASE_URL"),
-  databaseUrlUnpooled: () =>
-    optional("DATABASE_URL_UNPOOLED") ?? required("DATABASE_URL"),
-
-  // Upstash Redis — optional in dev (falls back to in-memory shim).
-  redisUrl: () => optional("UPSTASH_REDIS_REST_URL"),
-  redisToken: () => optional("UPSTASH_REDIS_REST_TOKEN"),
-  hasRedis: () => Boolean(optional("UPSTASH_REDIS_REST_URL") && optional("UPSTASH_REDIS_REST_TOKEN")),
-
-  // --- Vercel Blob: two stores (private = default for user data, public = shared) ---
-  // Private store (user assets, exports). Falls back to the generic token names.
-  privateBlobToken: () =>
-    optional("PRIVATE_READ_WRITE_TOKEN") ?? optional("BLOB_READ_WRITE_TOKEN"),
-  privateBlobStoreId: () => optional("PRIVATE_STORE_ID"),
-  hasPrivateBlob: () =>
-    Boolean(optional("PRIVATE_READ_WRITE_TOKEN") ?? optional("BLOB_READ_WRITE_TOKEN")),
-
-  // Public store (assets the user explicitly shares).
-  publicBlobToken: () =>
-    optional("PUBLIC_READ_WRITE_TOKEN") ?? optional("BLOB_READ_WRITE_TOKEN"),
-  publicBlobStoreId: () => optional("PUBLIC_STORE_ID"),
-  hasPublicBlob: () =>
-    Boolean(optional("PUBLIC_READ_WRITE_TOKEN") ?? optional("BLOB_READ_WRITE_TOKEN")),
-
-  // Back-compat helpers (exports default to the private store).
-  blobToken: () =>
-    optional("PRIVATE_READ_WRITE_TOKEN") ??
-    optional("BLOB_READ_WRITE_TOKEN") ??
-    optional("PUBLIC_READ_WRITE_TOKEN"),
-  hasBlob: () =>
-    Boolean(
-      optional("PRIVATE_READ_WRITE_TOKEN") ??
-        optional("BLOB_READ_WRITE_TOKEN") ??
-        optional("PUBLIC_READ_WRITE_TOKEN"),
-    ),
+  // Local development only: HTTP endpoint of the Neon proxy container in
+  // compose.yaml (e.g. http://localhost:4444/sql). Unset everywhere else.
+  localNeonProxy: () => optional("LOCAL_NEON_PROXY"),
 
   // Auth secrets.
   jwtSecret: () => required("AUTH_JWT_SECRET"),
@@ -90,7 +59,7 @@ export const env = {
   // App URL — the default-locale origin. Locale lives in the subdomain, so this
   // is the English host (`en.<root>`); other locales are derived from it via
   // `localeUrl()` in seo.ts. APP_URL's host MUST be `en.<NEXT_PUBLIC_ROOT_DOMAIN>`.
-  // Transactional links (verify/reset/share/Polar return) build on this, so they
+  // Transactional links (verify/reset/Polar return) build on this, so they
   // land directly on the English subdomain without the apex→subdomain hop.
   appUrl: () => optional("APP_URL") ?? "https://en.free-cv.com",
 

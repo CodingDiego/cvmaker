@@ -14,14 +14,12 @@ export function ResponsiveThumbnail({
   data,
   templateId,
   accentColor,
-  fontFamily,
   /** Cropped height as a fraction of the measured width (default ≈ 300×210). */
   ratio = 210 / 300,
 }: {
   data: ResumeData;
   templateId: string;
   accentColor?: string;
-  fontFamily?: string;
   ratio?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -52,7 +50,6 @@ export function ResponsiveThumbnail({
           width={width}
           height={height}
           accentColor={accentColor}
-          fontFamily={fontFamily}
         />
       )}
     </div>

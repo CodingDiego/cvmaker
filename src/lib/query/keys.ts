@@ -12,18 +12,9 @@ export const queryKeys = {
     all: ["cvs"] as const,
     list: () => ["cvs", "list"] as const,
     detail: (cvId: string) => ["cvs", "detail", cvId] as const,
-    share: (cvId: string) => ["cvs", "share", cvId] as const,
-  },
-  assets: {
-    all: ["assets"] as const,
-    list: () => ["assets", "list"] as const,
   },
   sessions: {
     all: ["sessions"] as const,
     list: () => ["sessions", "list"] as const,
-  },
-  exports: {
-    all: ["exports"] as const,
-    detail: (exportId: string) => ["exports", exportId] as const,
   },
 } as const;

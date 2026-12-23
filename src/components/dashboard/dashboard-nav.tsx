@@ -2,14 +2,13 @@
 
 import { Link } from "@/components/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, FileText, Images, MonitorSmartphone, ShieldCheck, User } from "lucide-react";
+import { CreditCard, FileText, MonitorSmartphone, ShieldCheck, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/provider";
 import { isLocale } from "@/i18n/config";
 
 const items = [
   { href: "/dashboard", labelKey: "nav.myCvs", icon: FileText, exact: true },
-  { href: "/dashboard/assets", labelKey: "nav.assets", icon: Images, exact: false },
   { href: "/dashboard/billing", labelKey: "nav.billing", icon: CreditCard, exact: false },
   { href: "/dashboard/sessions", labelKey: "nav.sessions", icon: MonitorSmartphone, exact: false },
   { href: "/dashboard/security", labelKey: "nav.security", icon: ShieldCheck, exact: false },

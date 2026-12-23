@@ -49,6 +49,16 @@ export const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
     void prefetchForPath(getQueryClient(), path).catch(() => {});
   }, [href, router]);
 
+  // Checkout and portal routes do their work on GET, so a prefetch would start a
+  // Polar session. A plain anchor only requests them on a real click.
+  if (typeof href === "string" && href.startsWith("/api/")) {
+    return (
+      <a ref={ref} href={href} onMouseEnter={onMouseEnter} onFocus={onFocus} {...props}>
+        {children}
+      </a>
+    );
+  }
+
   return (
     <NextLink
       ref={ref}

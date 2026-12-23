@@ -13,7 +13,7 @@ function Wordmark({ label }: { label: string }) {
       <span className="flex size-7 items-center justify-center rounded-lg bg-primary font-display text-sm font-bold text-primary-foreground shadow-sm transition-transform group-hover:-rotate-6">
         CV
       </span>
-      <span className="font-display text-lg font-semibold tracking-tight">CVMaker</span>
+      <span className="font-display text-lg font-semibold tracking-tight max-[430px]:hidden">CVMaker</span>
     </Link>
   );
 }

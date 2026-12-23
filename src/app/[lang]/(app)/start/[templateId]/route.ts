@@ -1,18 +1,16 @@
-import { NextResponse } from "next/server";
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getUserPlan } from "@/lib/billing/entitlements-server";
-import { isCvLimitError } from "@/lib/billing/entitlements";
+import { LimitError } from "@/lib/billing/entitlements";
 import { tags } from "@/lib/cache-tags";
 import { createCv } from "@/lib/cv/service";
-import { getTemplateAccess } from "@/templates/registry";
+import { getLocale } from "@/i18n/server";
 
 /**
  * `/start/<templateId>` — resolve a "use this template" intent.
  *
- * This is a GET route handler (not a page) on purpose: it has a side effect
- * (creating a CV) and route handlers are never invoked by `<Link>` prefetching,
- * so the CV is only created on a real navigation.
+ * This GET creates a CV, so never point a `<Link>` at it: a prefetch would create
+ * one too. It is only reached through `?next=` after sign-in.
  *
  * Logged-out visitors are sent through auth with `?next=` pointing back here, so
  * after they sign up / sign in they land exactly where they intended: a fresh
@@ -20,36 +18,30 @@ import { getTemplateAccess } from "@/templates/registry";
  * so the server stays the source of truth.
  */
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ templateId: string }> },
 ) {
   const { templateId } = await params;
-  // Bare paths: the locale lives in the host, so `new URL(..., req.url)` keeps
-  // the current subdomain and the next.config rewrite re-injects `[lang]`.
+  // Relative redirects: the locale and the session cookies live on the host the
+  // visitor is on, which `req.url` doesn't reliably report outside Vercel.
   const here = `/start/${encodeURIComponent(templateId)}`;
 
   const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.redirect(new URL(`/register?next=${encodeURIComponent(here)}`, req.url));
-  }
+  if (!user) redirect(`/register?next=${encodeURIComponent(here)}`);
 
-  // Gate Pro templates behind a Pro plan.
-  if (getTemplateAccess(templateId) === "pro") {
-    const plan = await getUserPlan(user.id);
-    if (plan !== "pro") {
-      return NextResponse.redirect(new URL("/api/checkout", req.url));
-    }
-  }
-
+  let cvId: string;
   try {
-    const cv = await createCv(user.id, { templateId });
-    updateTag(tags.cvList(user.id));
-    return NextResponse.redirect(new URL(`/editor/${cv.id}`, req.url));
+    cvId = await createCv(user.id, { templateId, language: await getLocale() });
   } catch (error) {
-    if (isCvLimitError(error)) {
-      // Out of free drafts — nudge to upgrade rather than failing.
-      return NextResponse.redirect(new URL("/api/checkout", req.url));
-    }
-    throw error;
+    if (!(error instanceof LimitError)) throw error;
+    // Send people to whatever raises the limit they hit.
+    const next = {
+      verify_to_create: "/verify",
+      template_requires_pro: "/api/checkout",
+      cv_limit: "/dashboard/billing",
+    }[error.info.reason as string];
+    redirect(next ?? "/dashboard");
   }
+  revalidateTag(tags.cvList(user.id), { expire: 0 });
+  redirect(`/editor/${cvId}`);
 }

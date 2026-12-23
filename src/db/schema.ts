@@ -3,6 +3,7 @@ import {
   uuid,
   text,
   boolean,
+  integer,
   timestamp,
   jsonb,
   pgEnum,
@@ -16,13 +17,6 @@ import type { ResumeData } from "@/lib/cv/types";
 // Enums
 // ---------------------------------------------------------------------------
 export const sessionEnvEnum = pgEnum("session_env", ["prod", "preview", "local"]);
-export const exportFormatEnum = pgEnum("export_format", ["pdf", "docx", "zip"]);
-export const exportStatusEnum = pgEnum("export_status", [
-  "pending",
-  "running",
-  "done",
-  "error",
-]);
 export const emailTokenTypeEnum = pgEnum("email_token_type", ["verify", "reset"]);
 
 // ---------------------------------------------------------------------------
@@ -92,63 +86,24 @@ export const cvs = pgTable("cvs", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull().default("Untitled CV"),
-  templateId: text("template_id").notNull().default("classic"),
+  templateId: text("template_id").notNull().default("clasico-ats"),
   data: jsonb("data").$type<ResumeData>().notNull(),
   accentColor: text("accent_color").notNull().default("#2563eb"),
-  fontFamily: text("font_family").notNull().default("inter"),
-  // Public sharing: when shared, rendered PDF/DOCX live in the PUBLIC blob store
-  // and the CV is viewable at /share?u=[userId]&c=[cvId].
-  isPublic: boolean("is_public").notNull().default(false),
-  publicPdfUrl: text("public_pdf_url"),
-  publicDocxUrl: text("public_docx_url"),
-  sharedAt: timestamp("shared_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("cvs_user_idx").on(t.userId)]);
 
 // ---------------------------------------------------------------------------
-// Exports — tracks Workflow DevKit export runs.
+// Counters — short-lived server state that must be shared by every function
+// instance: usage quotas, auth rate limits, pending 2FA challenges. One row per
+// key; expired rows are ignored on read and purged by the daily cron.
 // ---------------------------------------------------------------------------
-export const exports = pgTable("exports", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  cvId: uuid("cv_id")
-    .notNull()
-    .references(() => cvs.id, { onDelete: "cascade" }),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  format: exportFormatEnum("format").notNull(),
-  status: exportStatusEnum("status").notNull().default("pending"),
-  workflowRunId: text("workflow_run_id"),
-  blobUrl: text("blob_url"),
-  error: text("error"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("exports_cv_idx").on(t.cvId), index("exports_user_idx").on(t.userId)]);
-
-// ---------------------------------------------------------------------------
-// Assets — files stored in the private Blob store, optionally mirrored to the
-// public store when "shared". The mirror is kept in sync via Workflow DevKit.
-// ---------------------------------------------------------------------------
-export const assets = pgTable("assets", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  contentType: text("content_type").notNull().default("application/octet-stream"),
-  size: text("size"), // bytes, stored as text to avoid bigint friction
-  // Private store (source of truth).
-  privatePathname: text("private_pathname").notNull(),
-  privateUrl: text("private_url").notNull(),
-  // Public mirror (present only while shared).
-  shared: boolean("shared").notNull().default(false),
-  publicPathname: text("public_pathname"),
-  publicUrl: text("public_url"),
-  // Tracks the in-flight sync workflow (so the UI can show pending state).
-  syncRunId: text("sync_run_id"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("assets_user_idx").on(t.userId)]);
+export const counters = pgTable("counters", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  value: text("value"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [index("counters_expires_idx").on(t.expiresAt)]);
 
 // ---------------------------------------------------------------------------
 // Email tokens — verification + password reset (single-use).
@@ -200,7 +155,4 @@ export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type Cv = typeof cvs.$inferSelect;
 export type NewCv = typeof cvs.$inferInsert;
-export type ExportRow = typeof exports.$inferSelect;
-export type Asset = typeof assets.$inferSelect;
-export type NewAsset = typeof assets.$inferInsert;
 export type PolarCheckout = typeof polarCheckouts.$inferSelect;

@@ -15,53 +15,68 @@ import { useCvStore } from "@/lib/cv/store";
 import { TEMPLATES, getTemplate } from "@/templates/registry";
 import { canUseTemplate, type BillingPlan } from "@/lib/billing/entitlements";
 import { ExportMenu } from "./export-menu";
-import { ShareButton } from "./share-button";
-import type { SaveStatus } from "@/lib/cv/use-autosave";
+import { useLimitMessage } from "@/components/use-limit-message";
+import type { SaveState } from "@/lib/cv/autosaver";
+import { MAX_CHARS, RESUME_LANGUAGES, type ResumeLanguage } from "@/lib/cv/types";
+import { localeLabels } from "@/i18n/config";
 import { useT } from "@/i18n/provider";
-import type { Translator } from "@/i18n/translate";
 
-function SaveIndicator({ status, t }: { status: SaveStatus; t: Translator }) {
-  if (status === "saving")
+const SECTION_NAMES: Record<string, string> = { header: "personal" };
+
+function SaveIndicator({ save }: { save: SaveState }) {
+  const t = useT();
+  const { message } = useLimitMessage();
+  if (save.status === "saving")
     return (
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Loader2 className="size-3.5 animate-spin" /> {t("editor.saving")}
       </span>
     );
-  if (status === "saved")
+  if (save.status === "saved")
     return (
       <span className="flex items-center gap-1.5 text-xs text-primary">
         <Check className="size-3.5" /> {t("editor.saved")}
       </span>
     );
-  if (status === "error")
+  if (save.status === "failed") {
+    const { limit, section } = save;
+    const text = !limit
+      ? t("editor.saveFailed")
+      : section
+        ? t("limits.invalid_section", { section: t(`editor.sections.${SECTION_NAMES[section] ?? section}`) })
+        : message(limit);
     return (
-      <span className="flex items-center gap-1.5 text-xs text-destructive">
-        <CloudOff className="size-3.5" /> {t("editor.saveFailed")}
+      <span role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
+        <CloudOff className="size-3.5 shrink-0" /> {text}
       </span>
     );
+  }
   return null;
 }
 
 const CONTROL = "h-9";
 
 export function EditorToolbar({
-  status,
+  save,
+  flush,
   plan,
-  onShowErrors,
+  onEmpty,
 }: {
-  status: SaveStatus;
+  save: SaveState;
+  flush: () => Promise<boolean>;
   /** The user's billing plan — gates pro-only templates in the picker. */
   plan: BillingPlan;
-  /** Called when an action (share/export) is blocked by empty sections, so the
-   *  shell can reveal the form (and its inline highlights) on mobile. */
-  onShowErrors?: () => void;
+  /** Called on an export with nothing written yet, so the shell can reveal the form on mobile. */
+  onEmpty?: () => void;
 }) {
   const t = useT();
   const cvId = useCvStore((s) => s.cvId);
   const title = useCvStore((s) => s.title);
   const templateId = useCvStore((s) => s.templateId);
   const accentColor = useCvStore((s) => s.accentColor);
+  const language = useCvStore((s) => s.data.language);
   const setMeta = useCvStore((s) => s.setMeta);
+  const mutate = useCvStore((s) => s.mutate);
 
   return (
     <div className="flex flex-col gap-2 border-b bg-card/60 px-3 py-2 backdrop-blur sm:px-4 sm:py-2.5">
@@ -80,14 +95,14 @@ export function EditorToolbar({
         <Input
           value={title}
           onChange={(e) => setMeta({ title: e.target.value })}
+          maxLength={MAX_CHARS.short}
           className={`${CONTROL} min-w-0 flex-1 font-medium sm:w-64 sm:flex-none`}
           aria-label={t("editor.titleAria")}
           placeholder={t("editor.titlePlaceholder")}
         />
 
         <div className="flex shrink-0 items-center gap-2 sm:ml-auto sm:gap-3">
-          <ShareButton cvId={cvId} onShowErrors={onShowErrors} />
-          <ExportMenu cvId={cvId} onShowErrors={onShowErrors} />
+          <ExportMenu cvId={cvId} flush={flush} onEmpty={onEmpty} />
         </div>
       </div>
 
@@ -105,7 +120,7 @@ export function EditorToolbar({
           }
         >
           <SelectTrigger className={`${CONTROL} min-w-0 flex-1 sm:w-44 sm:flex-none`} aria-label={t("editor.templateAria")}>
-            <SelectValue />
+            <SelectValue>{(id: string) => getTemplate(id).label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {TEMPLATES.map((tpl) => {
@@ -117,6 +132,22 @@ export function EditorToolbar({
                 </SelectItem>
               );
             })}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={language}
+          onValueChange={(v) => v && mutate((d) => { d.language = v as ResumeLanguage; })}
+        >
+          <SelectTrigger className={`${CONTROL} w-28 shrink-0`} aria-label={t("editor.languageAria")} title={t("editor.languageAria")}>
+            <SelectValue>{(v: ResumeLanguage) => localeLabels[v]}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {RESUME_LANGUAGES.map((l) => (
+              <SelectItem key={l} value={l}>
+                {localeLabels[l]}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
@@ -135,7 +166,7 @@ export function EditorToolbar({
         </label>
 
         <div className="ml-auto flex items-center">
-          <SaveIndicator status={status} t={t} />
+          <SaveIndicator save={save} />
         </div>
       </div>
     </div>

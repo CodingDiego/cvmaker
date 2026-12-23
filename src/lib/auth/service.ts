@@ -4,15 +4,10 @@ import { db } from "@/db";
 import { users, type User } from "@/db/schema";
 import { hashPassword, verifyPassword } from "./password";
 import { signAccessToken } from "./jwt";
-import { createSession, rotateRefresh, revokeSessionById } from "./sessions";
-import {
-  setAuthCookies,
-  setAccessCookie,
-  clearAuthCookies,
-  readAuthCookies,
-} from "./cookies";
+import { createSession, revokeSessionById } from "./sessions";
+import { setAuthCookies, clearAuthCookies } from "./cookies";
 import { randomToken } from "./crypto";
-import { kv } from "@/lib/redis";
+import { consumeValue, putValue, readValue } from "@/lib/counters";
 import type { RequestContext } from "./device";
 
 export type AuthError =
@@ -88,7 +83,7 @@ export async function loginUser(
 
   if (user.twoFactorEnabled) {
     const challengeId = randomToken(24);
-    await kv().set(`2fa:${challengeId}`, user.id, { ex: TWO_FA_TTL });
+    await putValue(`2fa:${challengeId}`, user.id, TWO_FA_TTL);
     return { ok: false, twoFactorRequired: true, challengeId };
   }
 
@@ -98,7 +93,7 @@ export async function loginUser(
 
 /** Resolve a pending 2FA challenge → returns the userId or null if expired. */
 export async function resolveTwoFactorChallenge(challengeId: string): Promise<string | null> {
-  return kv().get<string>(`2fa:${challengeId}`);
+  return readValue(`2fa:${challengeId}`);
 }
 
 /** Complete login after a successful 2FA verification. */
@@ -106,11 +101,11 @@ export async function completeTwoFactorLogin(
   challengeId: string,
   ctx: RequestContext,
 ): Promise<boolean> {
-  const userId = await resolveTwoFactorChallenge(challengeId);
+  // Consumed atomically: one challenge can only ever open one session.
+  const userId = await consumeValue(`2fa:${challengeId}`);
   if (!userId) return false;
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return false;
-  await kv().del(`2fa:${challengeId}`);
   await establishSession(user, ctx);
   return true;
 }
@@ -121,32 +116,4 @@ export async function completeTwoFactorLogin(
 export async function logout(sessionId?: string) {
   if (sessionId) await revokeSessionById(sessionId);
   await clearAuthCookies();
-}
-
-// ---------------------------------------------------------------------------
-// Refresh — rotate the refresh token and mint a new access token.
-// ---------------------------------------------------------------------------
-export async function refreshSession(ctx: RequestContext): Promise<boolean> {
-  const { refreshToken } = await readAuthCookies();
-  if (!refreshToken) return false;
-
-  const result = await rotateRefresh(refreshToken, ctx);
-  if (!result) {
-    await clearAuthCookies();
-    return false;
-  }
-
-  const accessToken = await signAccessToken({
-    userId: result.user.id,
-    sessionId: result.sessionId,
-    email: result.user.email,
-    name: result.user.name,
-  });
-  if (result.kind === "rotated") {
-    await setAuthCookies(accessToken, result.refreshToken);
-  } else {
-    // Revalidated within the grace window: a sibling owns the refresh cookie.
-    await setAccessCookie(accessToken);
-  }
-  return true;
 }

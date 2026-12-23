@@ -18,8 +18,7 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   // Run on every route (incl. API routes, so SPA fetches keep the session warm)
-  // EXCEPT static assets, Next internals, Workflow internals, and metadata
-  // files. Workflow queue calls must bypass proxy so exports can start.
+  // EXCEPT static assets, Next internals and metadata files.
   //
   // Machine-to-machine endpoints are also excluded: cron (`/api/cron/*`, secured
   // by the Vercel `CRON_SECRET` bearer) and provider webhooks (`/api/webhooks/*`,
@@ -33,6 +32,6 @@ export const config = {
   // the proxy never attaches session cookies to — or otherwise interferes with —
   // BotID's extension-less verification POSTs.
   matcher: [
-    "/((?!_next/static|_next/image|api/cron/|api/webhooks/|149e9513-01fa-4fb0-aad4-566afd725d1b/|\\.well-known/workflow/|favicon.ico|robots.txt|sitemap.xml|llms.txt|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|api/cron/|api/webhooks/|149e9513-01fa-4fb0-aad4-566afd725d1b/|favicon.ico|robots.txt|sitemap.xml|llms.txt|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?)$).*)",
   ],
 };

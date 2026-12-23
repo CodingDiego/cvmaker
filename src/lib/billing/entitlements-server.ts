@@ -3,7 +3,7 @@ import { cache } from "react";
 import { eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import type { BillingPlan } from "@/lib/billing/entitlements";
+import type { BillingPlan, Entitlement } from "@/lib/billing/entitlements";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -18,15 +18,19 @@ function toBillingPlan(value: string | null | undefined): BillingPlan {
  * plan only changes via the Polar webhook (a separate request), so deduping
  * within a request never serves a stale value.
  */
-export const getUserPlan = cache(async (userId: string): Promise<BillingPlan> => {
+export const getEntitlement = cache(async (userId: string): Promise<Entitlement> => {
   const [row] = await db
-    .select({ billingPlan: users.billingPlan })
+    .select({ billingPlan: users.billingPlan, emailVerified: users.emailVerified })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
 
-  return toBillingPlan(row?.billingPlan);
+  return { plan: toBillingPlan(row?.billingPlan), emailVerified: row?.emailVerified ?? false };
 });
+
+export async function getUserPlan(userId: string): Promise<BillingPlan> {
+  return (await getEntitlement(userId)).plan;
+}
 
 async function findUserForPolarCustomer(input: { externalId?: string | null; email?: string | null }) {
   const filters = [];

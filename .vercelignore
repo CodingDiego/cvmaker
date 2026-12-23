@@ -1,0 +1,9 @@
+# `vercel deploy` reads this file instead of .gitignore, so secrets are listed again.
+.env*
+*.pem
+*.tsbuildinfo
+# The build clones its own copy.
+.premium
+# It also skips every folder named "CVS", in any case. Ours is the CV API.
+!/src/app/api/cvs
+!/src/app/api/cvs/**

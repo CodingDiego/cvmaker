@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect } from "react";
 import { Link } from "@/components/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { KeyRound, Lock, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -21,7 +21,6 @@ const initial: ActionState = { status: "idle" };
 
 export function LoginForm() {
   const t = useT();
-  const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [state, action, pending] = useActionState(loginAction, initial);
@@ -40,10 +39,10 @@ export function LoginForm() {
 
   useEffect(() => {
     if (state.status === "success" || twoFaState.status === "success") {
-      router.push(next);
-      router.refresh();
+      // A full load, once: `next` may be a route handler that creates the CV.
+      window.location.assign(next);
     }
-  }, [state.status, twoFaState.status, next, router]);
+  }, [state.status, twoFaState.status, next]);
 
   if (state.status === "twofa") {
     return (

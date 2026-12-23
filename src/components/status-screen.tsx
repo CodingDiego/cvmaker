@@ -6,7 +6,7 @@ type StatusScreenVariant = "full" | "panel";
  * Shared presentational shell for full-page status states — 404s, error
  * boundaries, empty/unavailable screens. Pure JSX (no hooks), so it can be
  * imported by both Server Components (`not-found.tsx`) and Client Components
- * (`error.tsx`). Mirrors the look of the public share-unavailable screen.
+ * (`error.tsx`).
  *
  *  - `full`  centers in the viewport with a subtle grid backdrop (top-level
  *            boundaries that own the whole screen).

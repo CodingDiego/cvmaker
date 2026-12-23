@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/components/link";
-import { Globe, Loader2, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Loader2, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import { deleteCvAction, renameCvAction } from "@/lib/cv/actions";
 import { queryKeys } from "@/lib/query/keys";
 import { TEMPLATE_LABELS } from "@/templates/registry";
 import { ResponsiveThumbnail } from "@/components/templates/responsive-thumbnail";
-import { isResumeEmpty, sampleResume, type ResumeData } from "@/lib/cv/types";
+import { isResumeEmpty, MAX_CHARS, sampleResume, type ResumeData } from "@/lib/cv/types";
 import { useT } from "@/i18n/provider";
 
 // A friendly sample document so a blank draft still previews the template design
@@ -38,8 +38,6 @@ export function CvCard({
   updatedAt,
   data,
   accentColor,
-  fontFamily,
-  isPublic,
 }: {
   id: string;
   title: string;
@@ -47,8 +45,6 @@ export function CvCard({
   updatedAt: string;
   data: ResumeData;
   accentColor: string;
-  fontFamily: string;
-  isPublic: boolean;
 }) {
   const t = useT();
   const [renaming, setRenaming] = useState(false);
@@ -91,14 +87,8 @@ export function CvCard({
           data={previewData}
           templateId={templateId}
           accentColor={accentColor}
-          fontFamily={fontFamily}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-        {isPublic && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[0.7rem] font-medium text-primary-foreground shadow">
-            <Globe className="size-3" /> {t("dashboard.cvs.public")}
-          </span>
-        )}
         {isEmpty && (
           <span className="absolute bottom-2 left-2 inline-flex items-center rounded-full bg-background/85 px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground shadow-sm backdrop-blur">
             {t("dashboard.cvs.samplePreview")}
@@ -112,6 +102,7 @@ export function CvCard({
             <Input
               autoFocus
               value={name}
+              maxLength={MAX_CHARS.short}
               className="h-8"
               onChange={(e) => setName(e.target.value)}
               onBlur={() => {
@@ -160,9 +151,7 @@ export function CvCard({
           <DialogHeader>
             <DialogTitle>{t("dashboard.cvs.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              {isPublic
-                ? t("dashboard.cvs.deleteDescriptionPublic", { title })
-                : t("dashboard.cvs.deleteDescription", { title })}
+              {t("dashboard.cvs.deleteDescription", { title })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2">

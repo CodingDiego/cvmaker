@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { PLAN_LIMITS } from "@/lib/billing/entitlements";
 
 /**
  * Per-locale SEO copy (title + description) for every indexable route, kept
@@ -135,7 +136,7 @@ export const faqCopy: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Can I download my CV as PDF or Word (DOCX)?",
-      a: "Yes. Export your finished CV to PDF or DOCX in one click, as many times as you need.",
+      a: `Yes. Export your finished CV to PDF or DOCX in one click. The free plan covers ${PLAN_LIMITS.free.exportsPerDay} downloads a day.`,
     },
     {
       q: "Do I need an account to make a CV?",
@@ -161,7 +162,7 @@ export const faqCopy: Record<Locale, FaqItem[]> = {
     },
     {
       q: "¿Puedo descargar mi CV en PDF o Word (DOCX)?",
-      a: "Sí. Exportá tu CV terminado a PDF o DOCX en un clic, todas las veces que necesites.",
+      a: `Sí. Exportá tu CV terminado a PDF o DOCX en un clic. El plan gratis incluye ${PLAN_LIMITS.free.exportsPerDay} descargas por día.`,
     },
     {
       q: "¿Necesito una cuenta para hacer un CV?",
@@ -187,7 +188,7 @@ export const faqCopy: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Posso baixar meu currículo em PDF ou Word (DOCX)?",
-      a: "Sim. Exporte seu currículo pronto para PDF ou DOCX em um clique, quantas vezes precisar.",
+      a: `Sim. Exporte seu currículo pronto para PDF ou DOCX em um clique. O plano grátis inclui ${PLAN_LIMITS.free.exportsPerDay} downloads por dia.`,
     },
     {
       q: "Preciso de uma conta para fazer um currículo?",

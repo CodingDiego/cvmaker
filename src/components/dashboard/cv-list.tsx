@@ -85,7 +85,7 @@ export function CvList() {
             onValueChange={(v) => v && setFilters({ template: v === "all" ? null : v })}
           >
             <SelectTrigger className="w-full sm:w-52" aria-label={t("dashboard.cvs.filterAria")}>
-              <SelectValue />
+              <SelectValue>{(id: string) => TEMPLATE_LABELS[id] ?? t("dashboard.cvs.allTemplates")}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("dashboard.cvs.allTemplates")}</SelectItem>
@@ -114,8 +114,6 @@ export function CvList() {
               updatedAt={cv.updatedAt}
               data={cv.data}
               accentColor={cv.accentColor}
-              fontFamily={cv.fontFamily}
-              isPublic={cv.isPublic}
             />
           ))}
         </div>

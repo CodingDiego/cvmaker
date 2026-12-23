@@ -1,0 +1,28 @@
+# Local database: Postgres plus the HTTP proxy that lets the Neon driver talk to it.
+#   docker --context kiri compose up -d --wait
+# then set in .env.local:
+#   DATABASE_URL=postgres://postgres:postgres@localhost:5432/cvmaker
+#   LOCAL_NEON_PROXY=http://localhost:4444/sql
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cvmaker
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cvmaker"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  neon-proxy:
+    image: ghcr.io/timowilhelm/local-neon-http-proxy:main
+    environment:
+      PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/cvmaker
+    ports: ["127.0.0.1:4444:4444"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  postgres:

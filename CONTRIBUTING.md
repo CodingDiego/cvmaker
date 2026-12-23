@@ -32,7 +32,7 @@ bun run db:migrate
 bun run dev
 ```
 
-Only `DATABASE_URL` and the `AUTH_*` secrets are required — Redis, Blob, Resend and Polar
+Only `DATABASE_URL` and the `AUTH_*` secrets are required — Resend and Polar
 degrade gracefully in dev, so you can work on most of the app without them.
 
 > ⚠️ **Read before writing framework code.** This repo runs a build of Next.js with
@@ -70,10 +70,8 @@ bun run build       # full production build (catches type + prerender errors)
 - **Validation** with Zod for any external input (forms, request bodies, webhooks).
 - **UI** — reuse the primitives in `src/components/ui` and Base UI; follow the existing
   Tailwind token conventions. Keep components accessible (labels, roles, focus states).
-- **Designs** — each CV design is a self-contained module under
-  [`src/templates/designs/`](src/templates/designs/) (`meta.ts` + `preview.tsx` +
-  `pdf.tsx` + `docx.ts`); register it in `designs/index.ts` (client-safe) and
-  `designs/renderers.ts` (server-only). Premium designs are out of scope for this repo
+- **Designs** — each CV design is an entry in
+  [`src/templates/designs/index.ts`](src/templates/designs/index.ts). Premium designs are out of scope for this repo
   (private overlay). See the README's "Adding a design" section.
 
 ## Commit & PR guidelines

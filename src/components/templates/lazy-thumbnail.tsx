@@ -17,7 +17,6 @@ export function LazyThumbnail({
   width,
   height,
   accentColor,
-  fontFamily,
   rootMargin = "300px",
 }: {
   data: ResumeData;
@@ -25,7 +24,6 @@ export function LazyThumbnail({
   width: number;
   height: number;
   accentColor?: string;
-  fontFamily?: string;
   /** How early to mount before the box scrolls into view. */
   rootMargin?: string;
 }) {
@@ -64,7 +62,6 @@ export function LazyThumbnail({
           width={width}
           height={height}
           accentColor={accentColor}
-          fontFamily={fontFamily}
         />
       ) : null}
     </div>

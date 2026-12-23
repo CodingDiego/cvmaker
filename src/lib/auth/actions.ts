@@ -16,12 +16,24 @@ import { sendVerificationEmail, sendPasswordResetEmail, resetPassword } from "./
 import { EmailDeliveryError } from "./email-delivery";
 import { getCurrentUser } from "./session";
 import { isVerifiedHuman } from "@/lib/security/botid";
-import { limiters } from "@/lib/redis";
+import {
+  allowLogin,
+  allowRegister,
+  allowResetEmail,
+  allowResetFromIp,
+  allowTwoFactorAttempt,
+  allowVerificationEmail,
+} from "./rate-limits";
 
 /** Shared bot-rejection result for the form actions below. */
 const BOT_BLOCKED: ActionState = {
   status: "error",
   message: "Automated request blocked. Please try again.",
+};
+
+const TOO_MANY: ActionState = {
+  status: "error",
+  message: "Too many attempts. Try again later.",
 };
 
 export type ActionState =
@@ -46,8 +58,7 @@ export async function registerAction(
 ): Promise<ActionState> {
   if (!(await isVerifiedHuman())) return BOT_BLOCKED;
   const c = await ctx();
-  const { success } = await limiters.register.limit(c.ip);
-  if (!success) return { status: "error", message: "Too many attempts. Try again later." };
+  if (!(await allowRegister(c.ip))) return TOO_MANY;
 
   const parsed = registerSchema.safeParse({
     name: formData.get("name") || undefined,
@@ -93,8 +104,6 @@ export async function loginAction(
 ): Promise<ActionState> {
   if (!(await isVerifiedHuman())) return BOT_BLOCKED;
   const c = await ctx();
-  const { success } = await limiters.login.limit(c.ip);
-  if (!success) return { status: "error", message: "Too many attempts. Try again later." };
 
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
@@ -104,8 +113,12 @@ export async function loginAction(
     return { status: "error", message: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
+  const attempt = await allowLogin(c.ip, parsed.data.email);
+  if (!attempt.ok) return TOO_MANY;
+
   try {
     const result = await loginUser(parsed.data, c);
+    await attempt.succeeded();
     if (result.ok) return { status: "success" };
     return { status: "twofa", challengeId: result.challengeId };
   } catch {
@@ -124,8 +137,6 @@ export async function verifyLoginTwoFactorAction(
 ): Promise<ActionState> {
   if (!(await isVerifiedHuman())) return BOT_BLOCKED;
   const c = await ctx();
-  const { success } = await limiters.otp.limit(c.ip);
-  if (!success) return { status: "error", message: "Too many attempts. Try again later." };
 
   const parsed = twoFaSchema.safeParse({
     challengeId: formData.get("challengeId"),
@@ -135,6 +146,7 @@ export async function verifyLoginTwoFactorAction(
 
   const userId = await resolveTwoFactorChallenge(parsed.data.challengeId);
   if (!userId) return { status: "error", message: "This login attempt expired. Start again." };
+  if (!(await allowTwoFactorAttempt(c.ip, parsed.data.challengeId, userId))) return TOO_MANY;
 
   const code = parsed.data.code.replace(/\s/g, "");
   const valid =
@@ -160,11 +172,14 @@ export async function requestPasswordResetAction(
 ): Promise<ActionState> {
   if (!(await isVerifiedHuman())) return BOT_BLOCKED;
   const c = await ctx();
-  const { success } = await limiters.reset.limit(c.ip);
-  if (!success) return { status: "error", message: "Too many attempts. Try again later." };
+  if (!(await allowResetFromIp(c.ip))) return TOO_MANY;
 
   const email = z.string().email().safeParse(formData.get("email"));
   if (!email.success) return { status: "error", message: "Enter a valid email." };
+
+  // Over the per-address limit we still report success: saying otherwise would
+  // reveal that someone has been asking about this address.
+  if (!(await allowResetEmail(email.data))) return { status: "success" };
 
   try {
     await sendPasswordResetEmail(email.data);
@@ -197,8 +212,7 @@ export async function performPasswordResetAction(
 ): Promise<ActionState> {
   if (!(await isVerifiedHuman())) return BOT_BLOCKED;
   const c = await ctx();
-  const { success } = await limiters.reset.limit(c.ip);
-  if (!success) return { status: "error", message: "Too many attempts. Try again later." };
+  if (!(await allowResetFromIp(c.ip))) return TOO_MANY;
 
   const parsed = performResetSchema.safeParse({
     token: formData.get("token"),
@@ -217,8 +231,9 @@ export async function resendVerificationAction(): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { status: "error", message: "You must be signed in." };
   if (user.emailVerified) return { status: "success" };
-  const { success } = await limiters.otp.limit(user.id);
-  if (!success) return { status: "error", message: "Please wait before requesting another email." };
+  if (!(await allowVerificationEmail((await ctx()).ip, user.id))) {
+    return { status: "error", message: "Please wait before requesting another email." };
+  }
   try {
     await sendVerificationEmail(user.id, user.email);
   } catch (e) {

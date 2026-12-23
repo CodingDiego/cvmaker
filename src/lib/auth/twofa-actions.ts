@@ -12,7 +12,8 @@ import {
   regenerateBackupCodes,
 } from "./totp";
 import { isVerifiedHuman } from "@/lib/security/botid";
-import { kv } from "@/lib/redis";
+import { consumeValue, putValue, readValue, takeWithin } from "@/lib/counters";
+import { decryptSecret, encryptSecret } from "./crypto";
 
 const SETUP_TTL = 10 * 60;
 
@@ -22,13 +23,13 @@ export interface SetupData {
   qrDataUrl: string;
 }
 
-/** Begin 2FA enrollment: generate a secret + QR and stash it briefly in Redis. */
+/** Begin 2FA enrollment: generate a secret + QR and stash it (encrypted) for a few minutes. */
 export async function startTwoFactorSetupAction(): Promise<SetupData> {
   const user = await requireUser();
   const secret = generateTotpSecret();
   const otpauthUrl = totpAuthUrl(user.email, secret);
   const qrDataUrl = await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 220 });
-  await kv().set(`2fa-setup:${user.id}`, secret, { ex: SETUP_TTL });
+  await putValue(`2fa-setup:${user.id}`, encryptSecret(secret), SETUP_TTL);
   return { secret, otpauthUrl, qrDataUrl };
 }
 
@@ -42,14 +43,17 @@ export async function confirmTwoFactorSetupAction(code: string): Promise<TwoFaRe
     return { ok: false, error: "Automated request blocked. Please try again." };
   }
   const user = await requireUser();
-  const secret = await kv().get<string>(`2fa-setup:${user.id}`);
-  if (!secret) return { ok: false, error: "Setup expired. Start again." };
+  const attempt = await takeWithin(`2fa-user:${user.id}`, 10, 60 * 60);
+  if (!attempt.ok) return { ok: false, error: "Too many attempts. Try again later." };
+  const stored = await readValue(`2fa-setup:${user.id}`);
+  if (!stored) return { ok: false, error: "Setup expired. Start again." };
+  const secret = decryptSecret(stored);
 
   const valid = await verifyTotp(secret, code.replace(/\s/g, ""));
   if (!valid) return { ok: false, error: "Invalid code. Try again." };
 
   const backupCodes = await enableTwoFactor(user.id, secret);
-  await kv().del(`2fa-setup:${user.id}`);
+  await consumeValue(`2fa-setup:${user.id}`);
   revalidatePath("/dashboard/security");
   return { ok: true, backupCodes };
 }

@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { cvDetailOptions, cvListOptions } from "@/lib/cv/cv-queries";
-import { assetListOptions } from "@/lib/assets/asset-queries";
 import { sessionListOptions } from "@/lib/auth/session-queries";
 
 /**
@@ -15,7 +14,6 @@ export function prefetchForPath(queryClient: QueryClient, path: string): Promise
   const clean = (path.split("?")[0] ?? "").replace(/\/+$/, "") || "/";
 
   if (clean === "/dashboard") return queryClient.prefetchQuery(cvListOptions());
-  if (clean === "/dashboard/assets") return queryClient.prefetchQuery(assetListOptions());
   if (clean === "/dashboard/sessions") return queryClient.prefetchQuery(sessionListOptions());
 
   const editor = /^\/editor\/([^/]+)$/.exec(clean);

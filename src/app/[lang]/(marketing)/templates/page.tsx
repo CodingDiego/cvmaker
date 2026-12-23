@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth/session";
-import { FREE_DRAFT_LIMIT, type BillingPlan } from "@/lib/billing/entitlements";
-import { getUserPlan } from "@/lib/billing/entitlements-server";
-import { listCvs } from "@/lib/cv/service";
+import { PLAN_LIMITS, type Entitlement } from "@/lib/billing/entitlements";
+import { getEntitlement } from "@/lib/billing/entitlements-server";
+import { listCvSummaries } from "@/lib/cv/service";
 import { TemplateGallery } from "@/components/templates/template-gallery";
 import type { TemplateDraft } from "@/components/templates/template-card";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -27,12 +27,12 @@ export default async function TemplatesPage({ params }: { params: Promise<{ lang
   const locale = isLocale(lang) ? lang : defaultLocale;
   const draftsByTemplate: Record<string, TemplateDraft> = {};
   let draftCount = 0;
-  let plan: BillingPlan = "free";
+  let entitlement: Entitlement = { plan: "free", emailVerified: false };
 
   if (user) {
-    const [cvs, userPlan] = await Promise.all([listCvs(user.id), getUserPlan(user.id)]);
+    const [cvs, current] = await Promise.all([listCvSummaries(user.id), getEntitlement(user.id)]);
     draftCount = cvs.length;
-    plan = userPlan;
+    entitlement = current;
 
     for (const cv of cvs) {
       if (!draftsByTemplate[cv.templateId]) {
@@ -69,11 +69,11 @@ export default async function TemplatesPage({ params }: { params: Promise<{ lang
             {t("templates.title")}
           </h1>
           <p className="mt-4 text-pretty text-muted-foreground">
-            {t("templates.subtitle", { limit: FREE_DRAFT_LIMIT })}
+            {t("templates.subtitle", { limit: PLAN_LIMITS.free.cvs, pro: PLAN_LIMITS.pro.cvs })}
           </p>
         </header>
 
-        <TemplateGallery drafts={draftsByTemplate} plan={plan} draftCount={draftCount} isAuthed={!!user} />
+        <TemplateGallery drafts={draftsByTemplate} entitlement={entitlement} draftCount={draftCount} isAuthed={!!user} />
       </section>
     </div>
   );

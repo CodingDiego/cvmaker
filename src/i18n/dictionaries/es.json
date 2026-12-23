@@ -12,7 +12,7 @@
     "getStarted": "Comenzar"
   },
   "footer": {
-    "tagline": "Currículums gratuitos y compatibles con ATS. Creá, compartí por enlace y exportá a PDF o DOCX en minutos.",
+    "tagline": "Currículums gratuitos y compatibles con ATS. Escribí una vez, cambiá de diseño y exportá a PDF o DOCX.",
     "product": "Producto",
     "account": "Cuenta",
     "legal": "Legal",
@@ -30,7 +30,6 @@
   "nav": {
     "sectionsAria": "Secciones del panel",
     "myCvs": "Mis CVs",
-    "assets": "Archivos",
     "billing": "Facturación",
     "sessions": "Sesiones",
     "security": "Seguridad",
@@ -60,7 +59,11 @@
       { "value": "DOCX", "label": "exportación editable en Word" },
       { "value": "ZIP", "label": "un clic para todos los formatos" }
     ],
-    "heroBadges": ["Texto apto para ATS", "Exportaciones editables", "Compartir público"],
+    "heroBadges": [
+      "Texto apto para ATS",
+      "Exportaciones editables",
+      "Sin marca de agua"
+    ],
     "workflowTitle": "Cómo funciona CVMaker",
     "workflow": [
       {
@@ -69,7 +72,7 @@
       },
       {
         "title": "Editá una vez",
-        "description": "Tus secciones, orden, color de acento y tipografía se reutilizan en todos los diseños."
+        "description": "Tu texto, el orden de las secciones y el color de acento pasan a cualquier diseño."
       },
       {
         "title": "Exportá al instante",
@@ -81,15 +84,15 @@
     "trust": [
       {
         "title": "ATS primero",
-        "description": "Cada exportación mantiene el CV como texto seleccionable con una jerarquía de secciones predecible."
+        "description": "Cada exportación es texto real y seleccionable, en orden de lectura y con títulos de sección estándar."
       },
       {
-        "title": "Enlaces para compartir",
-        "description": "Publicá una página de CV pública con navegación, descargas y una vista previa rápida y legible."
+        "title": "Lo que ves es el archivo",
+        "description": "La vista previa, el PDF y el Word comparten el mismo diseño y las mismas fuentes: las líneas y las páginas no se mueven al descargar."
       },
       {
-        "title": "Borradores privados",
-        "description": "Tus borradores quedan detrás de tu cuenta hasta que decidas publicarlos."
+        "title": "Privado por defecto",
+        "description": "Solo vos podés abrir tus CVs. No hay enlaces públicos, y al borrar un CV se elimina de nuestra base de datos."
       }
     ],
     "rangeTitle": "Variedad de plantillas",
@@ -109,14 +112,12 @@
       "allTemplates": "Todas las plantillas",
       "filterAria": "Filtrar por plantilla",
       "noMatch": "Ningún CV coincide con tu búsqueda.",
-      "public": "Público",
       "samplePreview": "Vista de ejemplo",
       "edit": "Editar",
       "rename": "Renombrar",
       "delete": "Eliminar",
       "deleteTitle": "¿Eliminar este CV?",
       "deleteDescription": "“{title}” se eliminará de forma permanente. Esto no se puede deshacer.",
-      "deleteDescriptionPublic": "“{title}” se eliminará de forma permanente, incluido su enlace público. Esto no se puede deshacer.",
       "deleted": "CV eliminado",
       "deleteError": "No se pudo eliminar este CV",
       "moreActions": "Más acciones"
@@ -132,23 +133,6 @@
       "saving": "Guardando...",
       "saved": "Perfil guardado"
     },
-    "assets": {
-      "title": "Archivos",
-      "subtitle": "Los archivos viven en un almacén privado. Activá el compartir para publicar una copia sincronizada en el almacén público; cada cambio se vuelve a sincronizar automáticamente.",
-      "upload": "Subir archivo",
-      "empty": "Todavía no hay archivos. Subí un archivo y luego activá el compartir para publicar una copia pública.",
-      "syncing": "Sincronizando…",
-      "public": "Público",
-      "copyUrlAria": "Copiar URL pública",
-      "copied": "URL pública copiada",
-      "shareAria": "Compartir públicamente",
-      "deleteAria": "Eliminar archivo",
-      "sharing": "Compartiendo archivo…",
-      "unsharing": "Dejando de compartir…",
-      "syncDesc": "La copia pública se está sincronizando en segundo plano.",
-      "uploaded": "Archivo subido",
-      "uploadFailed": "Error al subir"
-    },
     "billing": {
       "title": "Facturación",
       "subtitle": "Administrá tu suscripción, métodos de pago y facturas.",
@@ -156,12 +140,17 @@
       "yourPlan": "Tu plan",
       "pro": "Pro",
       "free": "Gratis",
-      "proDescription": "Estás en Pro: todas las plantillas premium y borradores ilimitados están desbloqueados.",
-      "freeDescription": "Pasate a Pro para desbloquear plantillas premium y borradores de CV ilimitados.",
+      "proDescription": "Estás en Pro: todas las plantillas premium, hasta {cvs} CVs y {exports} descargas por día.",
+      "freeDescription": "Pro desbloquea las plantillas premium, {cvs} CVs y {exports} descargas por día.",
       "upgrade": "Pasar a Pro",
       "portalTitle": "Portal de clientes de Polar",
       "portalDescription": "Administrá tu suscripción, métodos de pago y facturas de forma segura en Polar.",
-      "openPortal": "Abrir portal de facturación"
+      "openPortal": "Abrir portal de facturación",
+      "usageTitle": "Uso",
+      "usageCvs": "CVs guardados",
+      "usageExports": "Descargas de hoy",
+      "usageReset": "Las descargas se renuevan todos los días a las 00:00 UTC.",
+      "usageVerify": "Verificá tu correo para tener el cupo gratis completo: {cvs} CVs y {exports} descargas por día."
     },
     "security": {
       "title": "Seguridad",
@@ -267,7 +256,7 @@
   "templates": {
     "count": "{free} plantillas gratis + {pro} diseños Pro",
     "title": "Elegí tu plantilla",
-    "subtitle": "Empezá con hasta {limit} borradores de CV gratis, o pasate a Pro para desbloquear plantillas premium y más capacidad.",
+    "subtitle": "Guardá hasta {limit} CVs gratis. Pro suma las plantillas premium y lugar para {pro}.",
     "searchPlaceholder": "Buscar plantillas...",
     "searchAria": "Buscar plantillas",
     "allFonts": "Todas las fuentes",
@@ -305,7 +294,6 @@
     "titlePlaceholder": "CV sin título",
     "titleAria": "Título del CV",
     "templateAria": "Plantilla",
-    "fontAria": "Fuente",
     "accentColor": "Color de acento",
     "saving": "Guardando…",
     "saved": "Guardado",
@@ -314,34 +302,15 @@
     "preview": "Vista previa",
     "fullscreenAria": "Vista previa a pantalla completa",
     "closePreviewAria": "Cerrar vista previa",
-    "share": {
-      "button": "Compartir",
-      "dialogTitle": "Compartí tu CV",
-      "dialogDescription": "Hacé público este CV para compartirlo con un enlace. Cualquiera puede ver y descargar la copia pública.",
-      "emptyTitle": "Algunas secciones están vacías",
-      "emptyDescription": "Agregá detalles o quitá las secciones vacías antes de compartir: {sections}.",
-      "publicLink": "Enlace público",
-      "anyoneCanView": "Cualquiera con el enlace puede verlo",
-      "onlyYou": "Solo vos podés ver este CV",
-      "copyLinkAria": "Copiar enlace",
-      "openLinkAria": "Abrir enlace",
-      "updateCopy": "Actualizar copia pública",
-      "updateHint": "¿Editaste tu CV? Hacé clic en “Actualizar copia pública” para volver a publicar la última versión.",
-      "nowPublic": "Tu CV ahora es público",
-      "nowPublicDesc": "Cualquiera con el enlace puede verlo y descargarlo.",
-      "copyUpdated": "Copia pública actualizada",
-      "sharingDisabled": "Compartir desactivado",
-      "updateError": "No se pudo actualizar el compartir",
-      "linkCopied": "Enlace copiado",
-      "emptyToast": "Hay secciones vacías: {sections}. Agregá detalles o quitalas antes de compartir."
-    },
     "export": {
       "button": "Exportar",
       "downloadAs": "Descargar como",
       "pdf": "PDF",
       "docx": "Word (DOCX)",
       "zip": "Todos los formatos (ZIP)",
-      "emptyToast": "Hay secciones vacías: {sections}. Agregá detalles o quitalas antes de exportar."
+      "empty": "Tu CV está vacío. Completá tus datos antes de descargar.",
+      "unsaved": "Tus últimos cambios todavía no se guardaron. Revisá tu conexión y probá de nuevo.",
+      "failed": "La descarga falló. Probá de nuevo en un momento."
     },
     "photo": {
       "add": "Agregar foto",
@@ -351,7 +320,8 @@
       "left": "Izquierda",
       "center": "Centro",
       "right": "Derecha",
-      "alt": "Perfil"
+      "alt": "Perfil",
+      "error": "No pudimos usar esa imagen. Probá con un JPG o PNG."
     },
     "actions": {
       "add": "Agregar",
@@ -362,7 +332,6 @@
       "rename": "Renombrar esta sección",
       "sectionTitleAria": "Título de la sección {section}"
     },
-    "emptySection": "Esta sección está vacía: agregá detalles o quitala antes de exportar.",
     "sections": {
       "personal": "Datos personales",
       "summary": "Resumen",
@@ -397,9 +366,7 @@
       "detailsOptional": "Detalles (opcional)",
       "category": "Categoría",
       "skillsList": "Habilidades",
-      "skillLevelHint": "Nivel % (opcional)",
       "skillNamePlaceholder": "Habilidad",
-      "skillLevelAria": "Nivel de habilidad (0–100)",
       "addSkill": "Añadir habilidad",
       "name": "Nombre",
       "link": "Enlace",
@@ -413,7 +380,8 @@
       "customTitlePlaceholder": "Premios",
       "customItems": "Elementos (uno por línea)",
       "bulletsDefault": "Viñetas (una por línea)"
-    }
+    },
+    "languageAria": "Idioma del CV"
   },
   "states": {
     "notFound": {
@@ -457,5 +425,19 @@
       "retry": "Recargar editor",
       "back": "Volver al panel"
     }
+  },
+  "limits": {
+    "verify": "Verificar correo",
+    "cv_limit": "Llegaste a tus {limit} CVs guardados. Borrá uno para hacer lugar o pasate a Pro.",
+    "create_limit": "Hoy ya creaste {limit} CVs. Vas a poder crear más después de las {time}.",
+    "export_limit": "Usaste tus {limit} descargas de hoy. Se renuevan a las {time}.",
+    "save_limit": "Llegaste al límite de guardados de hoy. Dejá esta pestaña abierta: tus cambios se guardan de nuevo después de las {time}.",
+    "too_fast": "Fueron muchas acciones seguidas. Esperá un minuto y probá de nuevo.",
+    "verify_to_create": "Verificá tu correo para crear más CVs.",
+    "verify_to_export": "Usaste tus {limit} descargas de hoy. Verificá tu correo para tener más.",
+    "template_requires_pro": "Esta plantilla es Pro. Pasate a Pro o cambiá este CV a una plantilla gratis.",
+    "document_too_large": "Este CV es demasiado largo para guardarlo. Acortá algunas secciones o usá una foto más chica.",
+    "invalid_document": "Hay algo en este CV que no se puede guardar. Deshacé el último cambio y probá de nuevo.",
+    "invalid_section": "No se puede guardar la sección “{section}”: es demasiado larga o tiene un valor que no aceptamos."
   }
 }

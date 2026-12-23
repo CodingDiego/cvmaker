@@ -33,7 +33,7 @@ export function EditorShell({ cvId, plan }: { cvId: string; plan: BillingPlan })
 
   const [view, setView] = useState<EditorView>("edit");
   const [fullscreen, setFullscreen] = useState(false);
-  const { status } = useAutosave();
+  const { save, flush } = useAutosave();
   const isMobile = useIsMobile();
 
   // On desktop both panels are visible; on mobile one at a time. Activity keeps
@@ -44,7 +44,7 @@ export function EditorShell({ cvId, plan }: { cvId: string; plan: BillingPlan })
 
   return (
     <div className="flex h-svh flex-col">
-      <EditorToolbar status={status} plan={plan} onShowErrors={() => setView("edit")} />
+      <EditorToolbar save={save} flush={flush} plan={plan} onEmpty={() => setView("edit")} />
 
       {/* Mobile view switch */}
       <div className="flex gap-1 border-b bg-card/40 p-2 md:hidden">
@@ -70,7 +70,7 @@ export function EditorShell({ cvId, plan }: { cvId: string; plan: BillingPlan })
         </button>
       </div>
 
-      <main id="main-content" className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" tabIndex={-1}>
+      <main id="main-content" className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" tabIndex={-1}>
         <Activity mode={formMode}>
           <div className="min-h-0 overflow-y-auto border-r p-4">
             <EditorForm />
