@@ -1,7 +1,7 @@
 # Security Policy
 
-CVMaker handles account credentials, session cookies, CV content, uploaded assets,
-exported documents, public share links, payment state, and third-party service
+CVMaker handles account credentials, session cookies, CV content,
+exported documents, payment state, and third-party service
 credentials. Please report security issues privately so they can be fixed before
 details are made public.
 
@@ -40,14 +40,13 @@ Reports are most useful when they involve one of these areas:
 - Authentication, registration, login, password reset, email verification, TOTP
   two-factor auth, backup codes, active-session management, JWTs, refresh-token
   rotation, or cookie handling.
-- Authorization boundaries for CVs, dashboard data, exports, uploaded assets,
+- Authorization boundaries for CVs, dashboard data, exports,
   account settings, billing pages, and API routes.
-- Private vs. public data boundaries, including public CV share links, public
-  asset mirrors, Vercel Blob storage paths, and exported PDF/DOCX/ZIP files.
+- Private data boundaries, including exported PDF/DOCX/ZIP files.
 - Webhook, cron, or machine-to-machine authentication, especially Polar webhooks,
   checkout success handling, billing reconciliation, and `CRON_SECRET` usage.
 - Sensitive environment variables and service credentials, including Neon,
-  Upstash Redis, Vercel Blob, Resend, Polar, auth secrets, and TOTP encryption.
+  Resend, Polar, auth secrets, and TOTP encryption.
 - Injection, XSS, SSRF, path traversal, unsafe file handling, cache poisoning,
   token replay, privilege escalation, or data leakage with a concrete exploit path.
 - Dependency vulnerabilities that are reachable in this app and have a practical
@@ -60,8 +59,6 @@ impact:
 
 - Vulnerabilities that only affect your own fork, local machine, test database,
   or intentionally weakened configuration.
-- Publicly shared CV content or assets that the account owner explicitly chose
-  to publish.
 - Missing security headers with no demonstrated exploit path.
 - Self-XSS or attacks that require pasting code into developer tools.
 - Social engineering, phishing, spam, or attacks against third-party accounts.
@@ -76,7 +73,7 @@ When testing, please:
 
 - Use your own account, local environment, or a deployment you control.
 - Do not access, modify, export, delete, or share data that belongs to another user.
-- Do not exfiltrate secrets, tokens, cookies, CV contents, uploaded files, or
+- Do not exfiltrate secrets, tokens, cookies, CV contents, or
   payment identifiers.
 - Do not run destructive tests, high-volume scans, credential stuffing, spam, or
   tests that degrade service availability.
@@ -93,12 +90,12 @@ Good-faith research that follows these rules will not be treated as hostile.
 - Passwords are hashed with Argon2; refresh tokens and one-time email tokens are
   stored as hashes.
 - TOTP secrets are encrypted before storage, and backup codes are single-use.
-- Auth-sensitive actions use validation and rate limiting when Redis is
-  configured; local development may use in-memory or no-op fallbacks.
+- Auth-sensitive actions use validation and rate limits backed by Postgres, in
+  every environment.
 - BotID protects selected browser-initiated auth/account actions in deployed
   environments.
-- CVs, assets, exports, and billing records are scoped to the authenticated user
-  unless the user explicitly enables public sharing.
+- CVs, exports, and billing records are scoped to the authenticated user. There
+  are no public CV links, and exported files are not stored.
 - Polar webhooks and Vercel cron routes are machine-to-machine endpoints and
   must remain protected by their configured secrets/signatures.
 
