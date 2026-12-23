@@ -9,11 +9,12 @@ import {
   Layers3,
   Lock,
   ScanLine,
-  Share2,
+  Files,
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LazyThumbnail } from "@/components/templates/lazy-thumbnail";
+import { ResponsiveThumbnail } from "@/components/templates/responsive-thumbnail";
 import { sampleResume } from "@/lib/cv/types";
 import { faqPageLd, pageMetadata, webPageLd } from "@/lib/seo";
 import { faqCopy, faqHeading, seoCopy } from "@/lib/seo-copy";
@@ -51,7 +52,7 @@ const GALLERY_TEMPLATES = ["clasico-ats", "moderno-acento", "tecnico-dev"] as co
 const OUTCOMES = [0, 1, 2] as const;
 const HERO_BADGES = [0, 1, 2] as const;
 const WORKFLOW_ICONS = [Layers3, Sparkles, Download];
-const TRUST_ICONS = [ScanLine, Share2, Lock];
+const TRUST_ICONS = [ScanLine, Files, Lock];
 
 function template(id: string) {
   return TEMPLATES.find((item) => item.id === id);
@@ -249,12 +250,12 @@ export default async function LandingPage({ params }: { params: Promise<{ lang: 
             return (
               <Link key={id} href="/templates" className="group rounded-lg border bg-background p-3 transition-colors hover:border-primary/50">
                 <div className="overflow-hidden rounded-md border bg-white">
-                  <LazyThumbnail data={SAMPLE} templateId={id} width={220} height={180} />
+                  <ResponsiveThumbnail data={SAMPLE} templateId={id} ratio={0.75} />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-base font-semibold">{tokens.label}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{tokens.description}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{tokens.description[locale]}</p>
                   </div>
                   <FileText className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
                 </div>

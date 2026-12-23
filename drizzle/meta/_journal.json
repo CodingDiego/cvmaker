@@ -43,6 +43,20 @@
       "when": 1781434348310,
       "tag": "0005_conscious_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798001975018,
+      "tag": "0006_add_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798001976115,
+      "tag": "0007_drop_sharing_and_files",
+      "breakpoints": true
     }
   ]
 }

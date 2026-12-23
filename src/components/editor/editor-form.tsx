@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCvStore, newId } from "@/lib/cv/store";
-import { sampleResume } from "@/lib/cv/types";
+import { toast } from "sonner";
+import { MAX_CHARS, MAX_PHOTO_CHARS, sampleResume, type BuiltInSection } from "@/lib/cv/types";
 import { TextField, AreaField, BulletsField, LinkField } from "./field";
 import { useT } from "@/i18n/provider";
 
@@ -43,7 +44,7 @@ function usePlaceholders() {
 }
 
 /** Downscale + re-encode a chosen image to a small JPEG data URL so the resume
- * document (autosaved as JSON) stays lightweight. */
+ * document (autosaved as JSON) stays lightweight. Quality drops until it fits. */
 async function fileToResizedDataUrl(file: File, max = 320): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
@@ -54,9 +55,16 @@ async function fileToResizedDataUrl(file: File, max = 320): Promise<string> {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unsupported");
+  // JPEG has no transparency; without this a cut-out PNG gets a black background.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close?.();
-  return canvas.toDataURL("image/jpeg", 0.85);
+  for (const quality of [0.85, 0.7, 0.5, 0.3]) {
+    const url = canvas.toDataURL("image/jpeg", quality);
+    if (url.length <= MAX_PHOTO_CHARS) return url;
+  }
+  throw new Error("Photo too large");
 }
 
 const PHOTO_POSITIONS = ["left", "center", "right"] as const;
@@ -77,7 +85,7 @@ function PhotoField() {
           d.header.photo = dataUrl;
         });
       } catch {
-        // Ignore unreadable images.
+        toast.error(t("editor.photo.error"));
       }
     }
     if (inputRef.current) inputRef.current.value = "";
@@ -135,13 +143,14 @@ function PhotoField() {
 }
 
 /** Inline-editable heading for a built-in section (lets the user rename it). */
-function EditableSectionTitle({ sectionKey, defaultLabel }: { sectionKey: string; defaultLabel: string }) {
+function EditableSectionTitle({ sectionKey, defaultLabel }: { sectionKey: BuiltInSection; defaultLabel: string }) {
   const t = useT();
-  const value = useCvStore((s) => s.data.sectionTitles?.[sectionKey] ?? "");
+  const value = useCvStore((s) => s.data.sectionTitles[sectionKey] ?? "");
   const mutate = useCvStore((s) => s.mutate);
   return (
     <input
       value={value}
+      maxLength={MAX_CHARS.short}
       placeholder={defaultLabel}
       onChange={(e) =>
         mutate((d) => {
@@ -162,16 +171,14 @@ function SectionBlock({
   children,
   onAdd,
   addLabel,
-  error,
 }: {
   title: string;
   /** When set, the heading becomes an editable rename field for this section. */
-  titleKey?: string;
+  titleKey?: BuiltInSection;
   hint?: string;
   children: React.ReactNode;
   onAdd?: () => void;
   addLabel?: string;
-  error?: string;
 }) {
   const t = useT();
   return (
@@ -191,7 +198,6 @@ function SectionBlock({
           </Button>
         )}
       </div>
-      {error && <p className="text-xs font-medium text-destructive">{error}</p>}
       {children}
     </section>
   );
@@ -235,13 +241,9 @@ export function EditorForm() {
   const t = useT();
   const data = useCvStore((s) => s.data);
   const mutate = useCvStore((s) => s.mutate);
-  const sectionErrors = useCvStore((s) => s.sectionErrors);
   const ph = usePlaceholders();
 
   if (!data.header) return null;
-
-  const errorSet = new Set(sectionErrors);
-  const sectionError = (key: string) => (errorSet.has(key) ? t("editor.emptySection") : undefined);
 
   return (
     <div className="space-y-5">
@@ -262,14 +264,13 @@ export function EditorForm() {
 
       {/* Summary */}
       <SectionBlock title={t("editor.sections.summary")} titleKey="summary">
-        <AreaField label={t("editor.fields.summary")} rows={4} placeholder={ph.summary} value={data.summary} onChange={(v) => mutate((d) => { d.summary = v; })} />
+        <AreaField label={t("editor.fields.summary")} rows={4} maxLength={MAX_CHARS.summary} placeholder={ph.summary} value={data.summary} onChange={(v) => mutate((d) => { d.summary = v; })} />
       </SectionBlock>
 
       {/* Experience */}
       <SectionBlock
         title={t("editor.sections.experience")}
         titleKey="experience"
-        error={sectionError("experience")}
         onAdd={() => mutate((d) => { d.experience.push({ id: newId("exp"), company: "", role: "", location: "", startDate: "", endDate: "", current: false, bullets: [] }); })}
       >
         {data.experience.map((e, i) => {
@@ -304,7 +305,6 @@ export function EditorForm() {
       <SectionBlock
         title={t("editor.sections.education")}
         titleKey="education"
-        error={sectionError("education")}
         onAdd={() => mutate((d) => { d.education.push({ id: newId("edu"), institution: "", degree: "", field: "", location: "", startDate: "", endDate: "", details: "" }); })}
       >
         {data.education.map((e, i) => {
@@ -319,7 +319,7 @@ export function EditorForm() {
               <TextField label={t("editor.fields.start")} placeholder={p?.startDate} value={e.startDate} onChange={(v) => mutate((d) => { d.education[i]!.startDate = v; })} />
               <TextField label={t("editor.fields.end")} placeholder={p?.endDate} value={e.endDate} onChange={(v) => mutate((d) => { d.education[i]!.endDate = v; })} />
             </div>
-            <AreaField label={t("editor.fields.detailsOptional")} rows={2} value={e.details} onChange={(v) => mutate((d) => { d.education[i]!.details = v; })} />
+            <AreaField label={t("editor.fields.detailsOptional")} rows={2} maxLength={MAX_CHARS.long} value={e.details} onChange={(v) => mutate((d) => { d.education[i]!.details = v; })} />
           </ItemCard>
           );
         })}
@@ -329,7 +329,6 @@ export function EditorForm() {
       <SectionBlock
         title={t("editor.sections.skills")}
         titleKey="skills"
-        error={sectionError("skills")}
         onAdd={() => mutate((d) => { d.skills.push({ id: newId("sk"), category: "", items: [] }); })}
       >
         {data.skills.map((g, i) => {
@@ -338,33 +337,15 @@ export function EditorForm() {
           <ItemCard key={g.id} onRemove={() => mutate((d) => { d.skills.splice(i, 1); })}>
             <TextField label={t("editor.fields.category")} placeholder={p?.category} value={g.category} onChange={(v) => mutate((d) => { d.skills[i]!.category = v; })} />
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs">{t("editor.fields.skillsList")}</Label>
-                <span className="text-[0.7rem] text-muted-foreground">{t("editor.fields.skillLevelHint")}</span>
-              </div>
+              <Label className="text-xs">{t("editor.fields.skillsList")}</Label>
               {g.items.map((it, j) => (
                 <div key={j} className="flex items-center gap-2">
                   <Input
                     value={it.name}
                     placeholder={p?.items[j]?.name ?? t("editor.fields.skillNamePlaceholder")}
                     onChange={(e) => mutate((d) => { d.skills[i]!.items[j]!.name = e.target.value; })}
+                    maxLength={MAX_CHARS.short}
                     className="flex-1"
-                  />
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={it.level ?? ""}
-                    placeholder="%"
-                    aria-label={t("editor.fields.skillLevelAria")}
-                    className="w-16"
-                    onChange={(e) =>
-                      mutate((d) => {
-                        const v = e.target.value;
-                        d.skills[i]!.items[j]!.level =
-                          v === "" ? undefined : Math.max(0, Math.min(100, Math.round(Number(v))));
-                      })
-                    }
                   />
                   <Button
                     size="icon-xs"
@@ -393,7 +374,6 @@ export function EditorForm() {
       <SectionBlock
         title={t("editor.sections.projects")}
         titleKey="projects"
-        error={sectionError("projects")}
         onAdd={() => mutate((d) => { d.projects.push({ id: newId("prj"), name: "", link: "", description: "", bullets: [] }); })}
       >
         {data.projects.map((p, i) => {
@@ -404,7 +384,7 @@ export function EditorForm() {
               <TextField label={t("editor.fields.name")} placeholder={ex?.name} value={p.name} onChange={(v) => mutate((d) => { d.projects[i]!.name = v; })} />
               <LinkField label={t("editor.fields.link")} placeholder={ex?.link} value={p.link} onChange={(v) => mutate((d) => { d.projects[i]!.link = v; })} />
             </div>
-            <AreaField label={t("editor.fields.description")} rows={2} placeholder={ex?.description} value={p.description} onChange={(v) => mutate((d) => { d.projects[i]!.description = v; })} />
+            <AreaField label={t("editor.fields.description")} rows={2} maxLength={MAX_CHARS.long} placeholder={ex?.description} value={p.description} onChange={(v) => mutate((d) => { d.projects[i]!.description = v; })} />
             <BulletsField placeholder={ex?.bullets.join("\n")} value={p.bullets} onChange={(v) => mutate((d) => { d.projects[i]!.bullets = v; })} />
           </ItemCard>
           );
@@ -415,7 +395,6 @@ export function EditorForm() {
       <SectionBlock
         title={t("editor.sections.certifications")}
         titleKey="certifications"
-        error={sectionError("certifications")}
         onAdd={() => mutate((d) => { d.certifications.push({ id: newId("cert"), name: "", issuer: "", date: "", url: "" }); })}
       >
         {data.certifications.map((c, i) => {
@@ -437,7 +416,6 @@ export function EditorForm() {
       <SectionBlock
         title={t("editor.sections.languages")}
         titleKey="languages"
-        error={sectionError("languages")}
         onAdd={() => mutate((d) => { d.languages.push({ id: newId("lng"), name: "", level: "" }); })}
       >
         {data.languages.map((l, i) => {
@@ -470,9 +448,6 @@ export function EditorForm() {
             onMoveUp={i > 0 ? () => mutate((d) => { d.custom.splice(i - 1, 0, d.custom.splice(i, 1)[0]!); }) : undefined}
             onMoveDown={i < data.custom.length - 1 ? () => mutate((d) => { d.custom.splice(i + 1, 0, d.custom.splice(i, 1)[0]!); }) : undefined}
           >
-            {sectionError(`custom:${cs.id}`) && (
-              <p className="text-xs font-medium text-destructive">{t("editor.emptySection")}</p>
-            )}
             <TextField label={t("editor.fields.sectionTitle")} value={cs.title} placeholder={t("editor.fields.customTitlePlaceholder")} onChange={(v) => mutate((d) => { d.custom[i]!.title = v; })} />
             <BulletsField
               label={t("editor.fields.customItems")}

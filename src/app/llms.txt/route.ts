@@ -27,7 +27,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    "CVMaker stores a resume as one structured draft and renders it through multiple ATS-safe layouts. Drafts stay private until the user publishes a shareable public link.",
+    "CVMaker stores a resume as one structured draft and renders it through multiple ATS-safe layouts. CVs are private to the account that wrote them.",
   );
   lines.push("");
 
@@ -39,7 +39,7 @@ function buildLlmsTxt(): string {
 
   lines.push("## Templates");
   for (const t of FREE_TEMPLATES) {
-    lines.push(`- [${t.label}](${absoluteUrl(`templates#${t.id}`)}): ${t.description}`);
+    lines.push(`- [${t.label}](${absoluteUrl(`templates#${t.id}`)}): ${t.description.en}`);
   }
   lines.push("");
 

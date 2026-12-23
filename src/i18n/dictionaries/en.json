@@ -12,7 +12,7 @@
     "getStarted": "Get started"
   },
   "footer": {
-    "tagline": "Free, ATS-friendly resumes. Build, share by link, and export to PDF or DOCX in minutes.",
+    "tagline": "Free, ATS-friendly resumes. Write once, switch designs, and export to PDF or DOCX.",
     "product": "Product",
     "account": "Account",
     "legal": "Legal",
@@ -30,7 +30,6 @@
   "nav": {
     "sectionsAria": "Dashboard sections",
     "myCvs": "My CVs",
-    "assets": "Assets",
     "billing": "Billing",
     "sessions": "Sessions",
     "security": "Security",
@@ -60,7 +59,11 @@
       { "value": "DOCX", "label": "editable Word export" },
       { "value": "ZIP", "label": "one click for every format" }
     ],
-    "heroBadges": ["ATS-safe text", "Editable exports", "Public sharing"],
+    "heroBadges": [
+      "ATS-safe text",
+      "Editable exports",
+      "No watermark"
+    ],
     "workflowTitle": "How CVMaker Works",
     "workflow": [
       {
@@ -69,7 +72,7 @@
       },
       {
         "title": "Edit once",
-        "description": "Your sections, ordering, accent color and typography stay reusable across designs."
+        "description": "Your text, section order and accent color carry over to every design."
       },
       {
         "title": "Export directly",
@@ -81,15 +84,15 @@
     "trust": [
       {
         "title": "ATS first",
-        "description": "Every export keeps the resume as selectable text with predictable section hierarchy."
+        "description": "Every export is real, selectable text in reading order, with standard section headings."
       },
       {
-        "title": "Shareable links",
-        "description": "Publish a public CV page with navigation, downloads and a fast reader-friendly preview."
+        "title": "What you see is the file",
+        "description": "The preview, the PDF and the Word file share one layout and the same fonts, so line and page breaks don’t move when you download."
       },
       {
-        "title": "Private drafts",
-        "description": "Your working drafts stay behind your account until you explicitly publish them."
+        "title": "Private by default",
+        "description": "Only you can open your CVs. There are no public links, and deleting a CV removes it from our database."
       }
     ],
     "rangeTitle": "Template range",
@@ -109,14 +112,12 @@
       "allTemplates": "All templates",
       "filterAria": "Filter by template",
       "noMatch": "No CVs match your search.",
-      "public": "Public",
       "samplePreview": "Sample preview",
       "edit": "Edit",
       "rename": "Rename",
       "delete": "Delete",
       "deleteTitle": "Delete this CV?",
       "deleteDescription": "“{title}” will be permanently deleted. This can’t be undone.",
-      "deleteDescriptionPublic": "“{title}” will be permanently deleted, including its public share link. This can’t be undone.",
       "deleted": "CV deleted",
       "deleteError": "Couldn't delete this CV",
       "moreActions": "More actions"
@@ -132,23 +133,6 @@
       "saving": "Saving...",
       "saved": "Profile saved"
     },
-    "assets": {
-      "title": "Assets",
-      "subtitle": "Files live in a private store. Toggle sharing to publish a synced copy to the public store; every update re-syncs automatically.",
-      "upload": "Upload asset",
-      "empty": "No assets yet. Upload a file, then toggle sharing to publish a public copy.",
-      "syncing": "Syncing…",
-      "public": "Public",
-      "copyUrlAria": "Copy public URL",
-      "copied": "Public URL copied",
-      "shareAria": "Share publicly",
-      "deleteAria": "Delete asset",
-      "sharing": "Sharing asset…",
-      "unsharing": "Unsharing asset…",
-      "syncDesc": "The public copy is syncing in the background.",
-      "uploaded": "Asset uploaded",
-      "uploadFailed": "Upload failed"
-    },
     "billing": {
       "title": "Billing",
       "subtitle": "Manage your subscription, payment methods and invoices.",
@@ -156,12 +140,17 @@
       "yourPlan": "Your plan",
       "pro": "Pro",
       "free": "Free",
-      "proDescription": "You're on Pro — all premium templates and unlimited drafts are unlocked.",
-      "freeDescription": "Upgrade to Pro to unlock premium templates and unlimited CV drafts.",
+      "proDescription": "You’re on Pro: every premium template, up to {cvs} CVs and {exports} downloads a day.",
+      "freeDescription": "Pro unlocks the premium templates, {cvs} CVs and {exports} downloads a day.",
       "upgrade": "Upgrade to Pro",
       "portalTitle": "Polar customer portal",
       "portalDescription": "Manage your subscription, payment methods and invoices securely in Polar.",
-      "openPortal": "Open billing portal"
+      "openPortal": "Open billing portal",
+      "usageTitle": "Usage",
+      "usageCvs": "Saved CVs",
+      "usageExports": "Downloads today",
+      "usageReset": "Downloads reset every day at 00:00 UTC.",
+      "usageVerify": "Verify your email to get the full free allowance: {cvs} CVs and {exports} downloads a day."
     },
     "security": {
       "title": "Security",
@@ -267,7 +256,7 @@
   "templates": {
     "count": "{free} free templates + {pro} Pro designs",
     "title": "Choose your template",
-    "subtitle": "Start with up to {limit} free CV drafts, or upgrade to unlock premium templates and higher draft capacity.",
+    "subtitle": "Keep up to {limit} CVs free. Pro adds the premium templates and room for {pro}.",
     "searchPlaceholder": "Search templates...",
     "searchAria": "Search templates",
     "allFonts": "All fonts",
@@ -305,7 +294,6 @@
     "titlePlaceholder": "Untitled CV",
     "titleAria": "CV title",
     "templateAria": "Template",
-    "fontAria": "Font",
     "accentColor": "Accent color",
     "saving": "Saving…",
     "saved": "Saved",
@@ -314,34 +302,15 @@
     "preview": "Preview",
     "fullscreenAria": "Full-screen preview",
     "closePreviewAria": "Close preview",
-    "share": {
-      "button": "Share",
-      "dialogTitle": "Share your CV",
-      "dialogDescription": "Make this CV public to share it with a link. The public copy can be viewed and downloaded by anyone.",
-      "emptyTitle": "Some sections are empty",
-      "emptyDescription": "Add details or remove the empty sections before sharing: {sections}.",
-      "publicLink": "Public link",
-      "anyoneCanView": "Anyone with the link can view",
-      "onlyYou": "Only you can see this CV",
-      "copyLinkAria": "Copy link",
-      "openLinkAria": "Open link",
-      "updateCopy": "Update public copy",
-      "updateHint": "Edited your CV? Click “Update public copy” to re-publish the latest version.",
-      "nowPublic": "Your CV is now public",
-      "nowPublicDesc": "Anyone with the link can view and download it.",
-      "copyUpdated": "Public copy updated",
-      "sharingDisabled": "Sharing disabled",
-      "updateError": "Couldn't update sharing",
-      "linkCopied": "Link copied",
-      "emptyToast": "Some sections are empty: {sections}. Add details or remove them before sharing."
-    },
     "export": {
       "button": "Export",
       "downloadAs": "Download as",
       "pdf": "PDF",
       "docx": "Word (DOCX)",
       "zip": "All formats (ZIP)",
-      "emptyToast": "Some sections are empty: {sections}. Add details or remove them before exporting."
+      "empty": "Your CV is empty. Add your details before downloading.",
+      "unsaved": "Your latest changes aren’t saved yet. Check your connection and try again.",
+      "failed": "The download failed. Try again in a moment."
     },
     "photo": {
       "add": "Add photo",
@@ -351,7 +320,8 @@
       "left": "Left",
       "center": "Center",
       "right": "Right",
-      "alt": "Profile"
+      "alt": "Profile",
+      "error": "We couldn’t use that image. Try a JPG or PNG."
     },
     "actions": {
       "add": "Add",
@@ -362,7 +332,6 @@
       "rename": "Rename this section",
       "sectionTitleAria": "{section} section title"
     },
-    "emptySection": "This section is empty — add details or remove it before exporting.",
     "sections": {
       "personal": "Personal details",
       "summary": "Summary",
@@ -397,9 +366,7 @@
       "detailsOptional": "Details (optional)",
       "category": "Category",
       "skillsList": "Skills",
-      "skillLevelHint": "Level % (optional)",
       "skillNamePlaceholder": "Skill",
-      "skillLevelAria": "Skill level (0–100)",
       "addSkill": "Add skill",
       "name": "Name",
       "link": "Link",
@@ -413,7 +380,8 @@
       "customTitlePlaceholder": "Awards",
       "customItems": "Items (one per line)",
       "bulletsDefault": "Bullet points (one per line)"
-    }
+    },
+    "languageAria": "CV language"
   },
   "states": {
     "notFound": {
@@ -457,5 +425,19 @@
       "retry": "Reload editor",
       "back": "Back to dashboard"
     }
+  },
+  "limits": {
+    "verify": "Verify email",
+    "cv_limit": "You’ve reached your {limit} saved CVs. Delete one to make room, or upgrade to Pro.",
+    "create_limit": "You’ve created {limit} CVs today. You can create more after {time}.",
+    "export_limit": "You’ve used your {limit} downloads for today. They reset at {time}.",
+    "save_limit": "You’ve reached today’s save limit. Keep this tab open: your changes save again after {time}.",
+    "too_fast": "That was a lot at once. Wait a minute and try again.",
+    "verify_to_create": "Verify your email to create more CVs.",
+    "verify_to_export": "You’ve used your {limit} downloads for today. Verify your email to get more.",
+    "template_requires_pro": "This is a Pro template. Upgrade, or switch this CV to a free template.",
+    "document_too_large": "This CV is too long to save. Shorten some sections or use a smaller photo.",
+    "invalid_document": "Something in this CV can’t be saved. Undo your last change and try again.",
+    "invalid_section": "Can’t save the “{section}” section: it’s too long or has a value we don’t accept."
   }
 }

@@ -5,9 +5,11 @@ import { users } from "@/db/schema";
 import { env } from "@/lib/env";
 import { polar } from "@/lib/polar";
 import { syncPolarPlan } from "@/lib/billing/entitlements-server";
+import { purgeExpiredCounters } from "@/lib/counters";
 
 /**
- * Daily billing reconciliation (Vercel Cron). The webhook is the primary path;
+ * Daily maintenance (Vercel Cron): purge expired counters, then reconcile
+ * billing. For billing, the webhook is the primary path;
  * this is the safety net for missed/lost events: it re-checks every Pro user's
  * subscription against Polar and downgrades anyone whose subscription is no
  * longer active. Secured by the `CRON_SECRET` bearer token Vercel sends.
@@ -17,6 +19,8 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  await purgeExpiredCounters();
 
   if (!env.hasPolar()) {
     return NextResponse.json({ ok: true, skipped: "polar_not_configured" });

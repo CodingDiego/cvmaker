@@ -25,7 +25,6 @@ initBotId({
     { path: "/terms", method: "GET" },
     { path: "/success", method: "GET" },
     { path: "/return", method: "GET" },
-    { path: "/share", method: "GET" },
     { path: "/login", method: "GET" },
     { path: "/register", method: "GET" },
     { path: "/reset", method: "GET" },

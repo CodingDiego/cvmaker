@@ -14,10 +14,6 @@ export const tags = {
   cvList: (userId: string) => `cvs:list:${userId}`,
   /** A single CV document (editor detail). */
   cv: (cvId: string) => `cv:${cvId}`,
-  /** A CV's public-share state (share dialog). */
-  shareInfo: (cvId: string) => `cv:share:${cvId}`,
-  /** A user's asset list. */
-  assetList: (userId: string) => `assets:list:${userId}`,
   /** A user's active session list. */
   sessionList: (userId: string) => `sessions:list:${userId}`,
 } as const;

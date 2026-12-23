@@ -1,51 +1,42 @@
+import { z } from "zod";
+import { limitJson, notFoundJson, unauthorized } from "@/lib/api/response";
 import { getCurrentUser } from "@/lib/auth/session";
-import { notFoundJson, unauthorized } from "@/lib/api/response";
-import { renderCvExport } from "@/lib/cv/export-service";
-import { isCvLimitError } from "@/lib/billing/entitlements";
-import type { ExportFormat } from "@/workflows/export-cv";
+import { LimitError } from "@/lib/billing/entitlements";
+import { EXPORT_CONTENT_TYPES, exportCv, isExportFormat } from "@/lib/cv/export-service";
 
-const FORMATS = new Set<ExportFormat>(["pdf", "docx", "zip"]);
+// A capped document renders in well under two seconds; anything longer is stuck.
+export const maxDuration = 30;
 
+/** RFC 6266: an ASCII fallback plus the real (UTF-8) name. */
 function contentDisposition(filename: string) {
-  const safeName = filename.replace(/["\r\n]/g, "");
-  return `attachment; filename="${safeName}"`;
+  const ascii = filename.replace(/[^\x20-\x7e]|["\\%]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ cvId: string }> },
-) {
+// GET /api/cvs/:cvId/export?format=pdf|docx|zip — render and stream, store nothing.
+export async function GET(request: Request, { params }: { params: Promise<{ cvId: string }> }) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
 
-  const formatParam = new URL(request.url).searchParams.get("format") ?? "pdf";
-  if (!FORMATS.has(formatParam as ExportFormat)) {
+  const format = new URL(request.url).searchParams.get("format") ?? "pdf";
+  if (!isExportFormat(format)) {
     return Response.json({ error: "Unsupported export format" }, { status: 400 });
   }
-
-  const { cvId } = await params;
+  const cvId = z.uuid().safeParse((await params).cvId);
+  if (!cvId.success) return notFoundJson();
 
   try {
-    const file = await renderCvExport(user.id, cvId, formatParam as ExportFormat);
-    const body = file.buffer.buffer.slice(
-      file.buffer.byteOffset,
-      file.buffer.byteOffset + file.buffer.byteLength,
-    ) as ArrayBuffer;
-
-    return new Response(body, {
+    const file = await exportCv(user.id, cvId.data, format);
+    if (!file) return notFoundJson();
+    return new Response(new Uint8Array(file.buffer), {
       headers: {
-        "Content-Type": file.contentType,
+        "Content-Type": EXPORT_CONTENT_TYPES[format],
         "Content-Disposition": contentDisposition(file.filename),
         "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "CV not found") {
-      return notFoundJson();
-    }
-    if (isCvLimitError(error)) {
-      return Response.json({ error: error.message }, { status: 403 });
-    }
+    if (error instanceof LimitError) return limitJson(error);
     throw error;
   }
 }

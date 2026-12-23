@@ -14,13 +14,6 @@ export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
 }
 
-/** Numeric OTP code, zero-padded to `digits`. */
-export function randomOtp(digits = 6): string {
-  const max = 10 ** digits;
-  const n = randomBytes(4).readUInt32BE(0) % max;
-  return n.toString().padStart(digits, "0");
-}
-
 /** Keyed (peppered) SHA-256 — used for refresh tokens & single-use tokens. */
 export function hmac(value: string): string {
   return createHmac("sha256", env.refreshPepper()).update(value).digest("hex");

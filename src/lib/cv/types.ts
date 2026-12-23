@@ -5,120 +5,103 @@ import { z } from "zod";
  * consumed by all three renderers (HTML preview, react-pdf, docx).
  */
 
+/**
+ * Size limits. They are generous next to a real CV and exist so one document
+ * can't pin a render or fill the database. Checked on every write; reads go
+ * through {@link readResume}, which never refuses a stored document.
+ */
+export const MAX_TEXT_BYTES = 64 * 1024;
+export const MAX_PHOTO_CHARS = 64 * 1024;
+export const MAX_CHARS = { short: 200, url: 500, bullet: 1000, long: 2000, summary: 3000 } as const;
+
+/**
+ * Drop what Postgres and Word can't store: control characters, and half of an
+ * emoji left over when pasted text is cut at a length limit.
+ */
+const clean = (value: string) =>
+  value.toWellFormed().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd-\uffff]/g, "");
+
+export const cleanText = (max: number) => z.string().max(max).transform(clean);
+const text = (max: number) => cleanText(max).default("");
+const short = text(MAX_CHARS.short);
+const url = text(MAX_CHARS.url);
+const long = text(MAX_CHARS.long);
+const id = z.string().regex(/^[\w-]{1,64}$/);
+const bullets = z.array(cleanText(MAX_CHARS.bullet)).max(20).default([]);
+
 export const contactSchema = z.object({
-  email: z.string().default(""),
-  phone: z.string().default(""),
-  location: z.string().default(""),
-  website: z.string().default(""),
-  linkedin: z.string().default(""),
-  github: z.string().default(""),
+  email: short,
+  phone: short,
+  location: short,
+  website: url,
+  linkedin: url,
+  github: url,
 });
 
 export const experienceSchema = z.object({
-  id: z.string(),
-  company: z.string().default(""),
-  role: z.string().default(""),
-  location: z.string().default(""),
-  startDate: z.string().default(""),
-  endDate: z.string().default(""),
+  id,
+  company: short,
+  role: short,
+  location: short,
+  startDate: short,
+  endDate: short,
   current: z.boolean().default(false),
-  bullets: z.array(z.string()).default([]),
+  bullets,
 });
 
 export const educationSchema = z.object({
-  id: z.string(),
-  institution: z.string().default(""),
-  degree: z.string().default(""),
-  field: z.string().default(""),
-  location: z.string().default(""),
-  startDate: z.string().default(""),
-  endDate: z.string().default(""),
-  details: z.string().default(""),
+  id,
+  institution: short,
+  degree: short,
+  field: short,
+  location: short,
+  startDate: short,
+  endDate: short,
+  details: long,
 });
 
-/**
- * A single skill. Stored as an object so bar-style designs can show an optional
- * proficiency (0–100). Legacy documents stored skills as bare strings; the
- * preprocess upgrades those to `{ name }` on parse, keeping old JSONB rows valid.
- */
+/** Old documents hold skills as plain strings. */
 export const skillItemSchema = z.preprocess(
   (v) => (typeof v === "string" ? { name: v } : v),
-  z.object({
-    name: z.string().default(""),
-    // Optional proficiency 0–100. Only bar-style designs render it; others ignore it.
-    level: z.number().min(0).max(100).optional(),
-  }),
+  // `level` is no longer shown. It stays so that saving an old CV doesn't erase it.
+  z.object({ name: short, level: z.number().min(0).max(100).optional() }),
 );
 
 export const skillGroupSchema = z.object({
-  id: z.string(),
-  category: z.string().default(""),
-  items: z.array(skillItemSchema).default([]),
+  id,
+  category: short,
+  items: z.array(skillItemSchema).max(40).default([]),
 });
 
 export const projectSchema = z.object({
-  id: z.string(),
-  name: z.string().default(""),
-  link: z.string().default(""),
-  description: z.string().default(""),
-  bullets: z.array(z.string()).default([]),
+  id,
+  name: short,
+  link: url,
+  description: long,
+  bullets,
 });
 
 export const certificationSchema = z.object({
-  id: z.string(),
-  name: z.string().default(""),
-  issuer: z.string().default(""),
-  date: z.string().default(""),
-  url: z.string().default(""),
+  id,
+  name: short,
+  issuer: short,
+  date: short,
+  url,
 });
 
-export const languageSchema = z.object({
-  id: z.string(),
-  name: z.string().default(""),
-  level: z.string().default(""),
-});
+export const languageSchema = z.object({ id, name: short, level: short });
 
 export const customSectionSchema = z.object({
-  id: z.string(),
-  title: z.string().default(""),
-  items: z.array(z.object({ id: z.string(), text: z.string().default("") })).default([]),
+  id,
+  title: short,
+  items: z
+    .array(z.object({ id, text: text(MAX_CHARS.bullet) }))
+    .max(100)
+    .default([]),
 });
 
-export const resumeSchema = z.object({
-  header: z.object({
-    fullName: z.string().default(""),
-    title: z.string().default(""),
-    // Optional profile photo as a data URL (resized client-side before storing)
-    // and where it sits relative to the name block.
-    photo: z.string().default(""),
-    photoPosition: z.enum(["left", "center", "right"]).default("left"),
-    contact: contactSchema.default(() => contactSchema.parse({})),
-  }),
-  summary: z.string().default(""),
-  experience: z.array(experienceSchema).default([]),
-  education: z.array(educationSchema).default([]),
-  skills: z.array(skillGroupSchema).default([]),
-  projects: z.array(projectSchema).default([]),
-  certifications: z.array(certificationSchema).default([]),
-  languages: z.array(languageSchema).default([]),
-  custom: z.array(customSectionSchema).default([]),
-  // User overrides for built-in section headings (e.g. rename "Education" to
-  // "Studies"). Keyed by built-in section key; an empty/absent value falls back
-  // to the default label in SECTION_LABELS. Custom sections carry their own title.
-  sectionTitles: z.record(z.string(), z.string()).default({}),
-  // Section render order. Built-in keys (see BUILT_IN_SECTIONS) plus custom
-  // sections referenced as `custom:<id>`, so custom sections can be reordered
-  // freely among the built-in ones.
-  sectionOrder: z.array(z.string()).default([
-    "summary",
-    "experience",
-    "education",
-    "skills",
-    "projects",
-    "certifications",
-    "languages",
-  ]),
-});
+export const RESUME_LANGUAGES = ["en", "es", "pt"] as const;
+export type ResumeLanguage = (typeof RESUME_LANGUAGES)[number];
 
 /** The fixed, built-in section keys in their default order. */
 export const BUILT_IN_SECTIONS = [
@@ -131,14 +114,117 @@ export const BUILT_IN_SECTIONS = [
   "languages",
 ] as const;
 
-export const SECTION_LABELS: Record<string, string> = {
-  summary: "Summary",
-  experience: "Experience",
-  education: "Education",
-  skills: "Skills",
-  projects: "Projects",
-  certifications: "Certifications",
-  languages: "Languages",
+const MAX_CUSTOM_SECTIONS = 10;
+
+export const resumeSchema = z.object({
+  // Language the CV is written in. Drives the default section headings, the
+  // "Present" label and the document language of the exports, independently of
+  // the language the site is shown in.
+  language: z.enum(RESUME_LANGUAGES).default("en"),
+  header: z.object({
+    fullName: short,
+    title: short,
+    // Optional profile photo, resized client-side. Only an inline JPEG is
+    // accepted: the PDF renderer would fetch a URL from our server.
+    photo: z
+      .string()
+      .max(MAX_PHOTO_CHARS)
+      .regex(/^(?:data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2})?$/)
+      .default(""),
+    photoPosition: z.enum(["left", "center", "right"]).default("left"),
+    contact: contactSchema.default(() => contactSchema.parse({})),
+  }),
+  summary: text(MAX_CHARS.summary),
+  experience: z.array(experienceSchema).max(30).default([]),
+  education: z.array(educationSchema).max(20).default([]),
+  skills: z.array(skillGroupSchema).max(20).default([]),
+  projects: z.array(projectSchema).max(30).default([]),
+  certifications: z.array(certificationSchema).max(50).default([]),
+  languages: z.array(languageSchema).max(30).default([]),
+  custom: z.array(customSectionSchema).max(MAX_CUSTOM_SECTIONS).default([]),
+  // User overrides for built-in section headings (e.g. rename "Education" to
+  // "Studies"). An empty/absent value falls back to the default label in
+  // SECTION_LABELS. Custom sections carry their own title.
+  sectionTitles: z.partialRecord(z.enum(BUILT_IN_SECTIONS), short).default({}),
+  // Section render order. Built-in keys (see BUILT_IN_SECTIONS) plus custom
+  // sections referenced as `custom:<id>`, so custom sections can be reordered
+  // freely among the built-in ones.
+  sectionOrder: z
+    .array(z.string().regex(/^[\w:-]{1,80}$/))
+    .max(BUILT_IN_SECTIONS.length + MAX_CUSTOM_SECTIONS)
+    .default([...BUILT_IN_SECTIONS]),
+});
+
+/**
+ * Parse a stored document, filling defaults for fields added since it was saved.
+ * A value that breaks today's limits is kept as it is, down to the single field,
+ * so nothing is lost and everything around it is still filled in.
+ */
+export function readResume(stored: unknown): ResumeData {
+  return read(resumeSchema, stored) as ResumeData;
+}
+
+function read(schema: z.core.$ZodType, value: unknown): unknown {
+  const parsed = z.safeParse(schema, value);
+  if (parsed.success) return parsed.data;
+  if (schema instanceof z.ZodDefault) return read(schema.unwrap(), value);
+  // The only pipe around an object is the one for skills once stored as strings.
+  if (schema instanceof z.ZodPipe && schema.out instanceof z.ZodObject) {
+    return read(schema.out, typeof value === "string" ? { name: value } : value);
+  }
+  if (schema instanceof z.ZodArray && Array.isArray(value)) return value.map((item) => read(schema.element, item));
+  if (schema instanceof z.ZodObject) {
+    const fields = Object.entries<z.core.$ZodType>(schema.shape);
+    return Object.fromEntries(fields.map(([key, field]) => [key, read(field, (value as Record<string, unknown>)?.[key])]));
+  }
+  return value;
+}
+
+/** UTF-8 size of everything but the photo, which has its own limit. */
+export function resumeTextBytes(data: ResumeData): number {
+  const withoutPhoto = { ...data, header: { ...data.header, photo: "" } };
+  return new TextEncoder().encode(JSON.stringify(withoutPhoto)).length;
+}
+
+/** Default headings per CV language: the plain names ATS parsers look for. */
+export const SECTION_LABELS: Record<ResumeLanguage, Record<string, string>> = {
+  en: {
+    summary: "Summary",
+    experience: "Experience",
+    education: "Education",
+    skills: "Skills",
+    projects: "Projects",
+    certifications: "Certifications",
+    languages: "Languages",
+    custom: "Section",
+  },
+  es: {
+    summary: "Resumen",
+    experience: "Experiencia",
+    education: "Educación",
+    skills: "Habilidades",
+    projects: "Proyectos",
+    certifications: "Certificaciones",
+    languages: "Idiomas",
+    custom: "Sección",
+  },
+  pt: {
+    summary: "Resumo",
+    experience: "Experiência",
+    education: "Formação",
+    skills: "Habilidades",
+    projects: "Projetos",
+    certifications: "Certificações",
+    languages: "Idiomas",
+    custom: "Seção",
+  },
+};
+
+/** End-date label for a current role, in the CV's language. */
+export const PRESENT_LABELS: Record<ResumeLanguage, string> = {
+  en: "Present",
+  es: "Actualidad",
+  pt: "Atual",
 };
 
 /**
@@ -149,9 +235,9 @@ export const SECTION_LABELS: Record<string, string> = {
 export function resolveSectionTitle(data: ResumeData, key: string): string {
   if (key.startsWith("custom:")) {
     const c = data.custom.find((s) => `custom:${s.id}` === key);
-    return c?.title?.trim() || "Section";
+    return c?.title?.trim() || SECTION_LABELS[data.language].custom!;
   }
-  return data.sectionTitles?.[key]?.trim() || SECTION_LABELS[key] || key;
+  return data.sectionTitles[key as BuiltInSection]?.trim() || SECTION_LABELS[data.language][key] || key;
 }
 
 /** Whether a section currently holds any real (non-empty) content. */
@@ -184,47 +270,6 @@ export function sectionHasContent(data: ResumeData, key: string): boolean {
   }
 }
 
-/** Number of item rows a built-in list section currently has. */
-function sectionItemCount(data: ResumeData, key: string): number {
-  switch (key) {
-    case "experience":
-      return data.experience.length;
-    case "education":
-      return data.education.length;
-    case "skills":
-      return data.skills.length;
-    case "projects":
-      return data.projects.length;
-    case "certifications":
-      return data.certifications.length;
-    case "languages":
-      return data.languages.length;
-    default:
-      return 0;
-  }
-}
-
-/**
- * Keys of sections the user has *kept* but left without any real content — they
- * would render as empty blocks in the preview/exports. Surfaced on export so the
- * user fills them in or removes them. A section with zero rows is treated as
- * intentionally omitted (renderers skip it) and is not flagged; the optional
- * summary is likewise never flagged when blank.
- */
-export function validateResume(data: ResumeData): string[] {
-  const empty: string[] = [];
-  for (const key of resolveSectionOrder(data)) {
-    if (key === "summary") continue;
-    if (sectionHasContent(data, key)) continue;
-    if (key.startsWith("custom:")) {
-      empty.push(key);
-    } else if (sectionItemCount(data, key) > 0) {
-      empty.push(key);
-    }
-  }
-  return empty;
-}
-
 /** Build the resolved render order: stored order first, then any missing keys. */
 export function resolveSectionOrder(data: ResumeData): string[] {
   const order = data.sectionOrder.filter(
@@ -236,9 +281,11 @@ export function resolveSectionOrder(data: ResumeData): string[] {
   const missingCustom = data.custom
     .map((c) => `custom:${c.id}`)
     .filter((k) => !order.includes(k));
-  return [...order, ...missingBuiltIns, ...missingCustom];
+  // A key listed twice must not render its section twice.
+  return [...new Set([...order, ...missingBuiltIns, ...missingCustom])];
 }
 
+export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
 export type Contact = z.infer<typeof contactSchema>;
 export type Experience = z.infer<typeof experienceSchema>;
 export type Education = z.infer<typeof educationSchema>;
@@ -250,13 +297,6 @@ export type Language = z.infer<typeof languageSchema>;
 export type CustomSection = z.infer<typeof customSectionSchema>;
 export type ResumeData = z.infer<typeof resumeSchema>;
 
-/** A starter document used when creating a new CV. */
-export function emptyResume(): ResumeData {
-  return resumeSchema.parse({
-    header: { fullName: "", title: "", contact: {} },
-  });
-}
-
 /**
  * The document a CV is seeded with when created from a template. It mirrors the
  * *structure* of {@link sampleResume} — same section items, same ids — but every
@@ -265,9 +305,10 @@ export function emptyResume(): ResumeData {
  * (matched by id) that vanishes the moment the user types a real value, while
  * the stored/exported document only ever contains what the user actually wrote.
  */
-export function templateStarter(): ResumeData {
+export function templateStarter(language: ResumeLanguage = "en"): ResumeData {
   const s = sampleResume();
   return resumeSchema.parse({
+    language,
     header: {
       fullName: "",
       title: "",
@@ -368,29 +409,29 @@ export function sampleResume(): ResumeData {
         id: "sk-1",
         category: "Languages",
         items: [
-          { name: "TypeScript", level: 95 },
-          { name: "JavaScript", level: 90 },
-          { name: "Python", level: 80 },
-          { name: "Go", level: 70 },
+          { name: "TypeScript" },
+          { name: "JavaScript" },
+          { name: "Python" },
+          { name: "Go" },
         ],
       },
       {
         id: "sk-2",
         category: "Frameworks",
         items: [
-          { name: "React", level: 92 },
-          { name: "Next.js", level: 88 },
-          { name: "Node.js", level: 85 },
+          { name: "React" },
+          { name: "Next.js" },
+          { name: "Node.js" },
         ],
       },
       {
         id: "sk-3",
         category: "Tools",
         items: [
-          { name: "PostgreSQL", level: 80 },
-          { name: "Redis", level: 70 },
-          { name: "Docker", level: 78 },
-          { name: "AWS", level: 75 },
+          { name: "PostgreSQL" },
+          { name: "Redis" },
+          { name: "Docker" },
+          { name: "AWS" },
         ],
       },
     ],
