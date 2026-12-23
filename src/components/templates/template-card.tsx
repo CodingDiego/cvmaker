@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { ArrowRight, Crown, FilePlus2, Loader2, PencilLine } from "lucide-react";
+import { useTransition } from "react";
+import { ArrowRight, Crown, FilePlus2, Loader2, MailCheck, PencilLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/link";
 import {
@@ -14,10 +14,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createCvAction } from "@/lib/cv/actions";
-import type { BillingPlan } from "@/lib/billing/entitlements";
-import { FREE_DRAFT_LIMIT } from "@/templates/registry";
-import type { TemplateAccess } from "@/templates/types";
-import { useT } from "@/i18n/provider";
+import { useLimitMessage } from "@/components/use-limit-message";
+import { limitsFor, type Entitlement } from "@/lib/billing/entitlements";
+import type { DesignMeta } from "@/templates/designs/types";
+import { useI18n } from "@/i18n/provider";
 
 export interface TemplateDraft {
   id: string;
@@ -29,31 +29,33 @@ export function UseTemplateButton({
   templateId,
   draft,
   access = "free",
-  plan,
+  entitlement,
   draftCount,
   isAuthed = true,
 }: {
   templateId: string;
   draft?: TemplateDraft | null;
-  access?: TemplateAccess;
-  plan: BillingPlan;
+  access?: DesignMeta["access"];
+  entitlement: Entitlement;
   draftCount: number;
   isAuthed?: boolean;
 }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const { showLimit } = useLimitMessage();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
+  const { plan, emailVerified } = entitlement;
   const requiresUpgrade = access === "pro" && plan !== "pro";
-  const reachedDraftLimit = plan !== "pro" && draftCount >= FREE_DRAFT_LIMIT;
+  const reachedDraftLimit = draftCount >= limitsFor(entitlement).cvs;
+  // An unverified account grows by confirming its email, not by paying.
+  const mustVerify = reachedDraftLimit && plan !== "pro" && !emailVerified;
   const canStartNew = !requiresUpgrade && !reachedDraftLimit;
 
   function startNew() {
-    setError(null);
     start(async () => {
-      const result = await createCvAction(templateId);
-      if (result?.ok === false) setError(result.error);
+      const { limit } = await createCvAction(templateId, locale);
+      showLimit(limit);
     });
   }
 
@@ -79,23 +81,24 @@ export function UseTemplateButton({
     );
   }
 
-  if (!draft && reachedDraftLimit) {
-    return (
-      <Button size="sm" variant="outline" className="w-full" render={<Link href="/api/checkout" />}>
-        <Crown className="size-4" /> {t("templates.upgradeMoreDrafts")}
-      </Button>
-    );
-  }
+  const raiseLimit = mustVerify ? (
+    <Button size="sm" variant="outline" className="w-full flex-1" render={<Link href="/verify" />}>
+      <MailCheck className="size-4" /> {t("limits.verify")}
+    </Button>
+  ) : (
+    <Button size="sm" variant="outline" className="w-full flex-1" render={<Link href="/api/checkout" />}>
+      <Crown className="size-4" /> {t("templates.upgradeMoreDrafts")}
+    </Button>
+  );
+
+  if (!draft && reachedDraftLimit) return raiseLimit;
 
   if (!draft) {
     return (
-      <div className="space-y-2">
-        <Button size="sm" className="w-full" disabled={pending} onClick={startNew}>
-          {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-          {t("templates.useTemplate")}
-        </Button>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-      </div>
+      <Button size="sm" className="w-full" disabled={pending} onClick={startNew}>
+        {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+        {t("templates.useTemplate")}
+      </Button>
     );
   }
 
@@ -128,12 +131,9 @@ export function UseTemplateButton({
               {t("templates.startNew")}
             </Button>
           ) : (
-            <Button variant="outline" className="flex-1" render={<Link href="/api/checkout" />}>
-              <Crown className="size-4" /> {t("templates.upgrade")}
-            </Button>
+            raiseLimit
           )}
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
       </DialogContent>
     </Dialog>
   );

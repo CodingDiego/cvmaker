@@ -8,8 +8,8 @@ import { sampleResume } from "@/lib/cv/types";
 import { PreviewThumbnail } from "@/components/templates/preview-thumbnail";
 import { ResumePreview, PAGE_WIDTH, PAGE_HEIGHT } from "@/templates/preview/resume-preview";
 import { UseTemplateButton, type TemplateDraft } from "@/components/templates/template-card";
-import type { BillingPlan } from "@/lib/billing/entitlements";
-import { useT } from "@/i18n/provider";
+import type { Entitlement } from "@/lib/billing/entitlements";
+import { useI18n } from "@/i18n/provider";
 
 type Tier = "all" | "free" | "premium";
 
@@ -21,16 +21,16 @@ type Tier = "all" | "free" | "premium";
  */
 export function TemplateGallery({
   drafts,
-  plan,
+  entitlement,
   draftCount,
   isAuthed,
 }: {
   drafts: Record<string, TemplateDraft>;
-  plan: BillingPlan;
+  entitlement: Entitlement;
   draftCount: number;
   isAuthed: boolean;
 }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const sample = useMemo(() => sampleResume(), []);
   const [tier, setTier] = useState<Tier>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export function TemplateGallery({
 
   const badge = (isPro: boolean) =>
     `absolute right-2.5 top-2.5 rounded-md px-2 py-1 text-[0.65rem] font-bold tracking-wide ${
-      isPro ? "bg-amber-500 text-white" : "bg-foreground text-background"
+      isPro ? "bg-amber-500 text-amber-950" : "bg-foreground text-background"
     }`;
 
   return (
@@ -110,9 +110,10 @@ export function TemplateGallery({
                 <div className="mt-3 flex items-baseline justify-between gap-2 px-1">
                   <span className="text-sm font-semibold">{m.label}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t(`templates.categories.${m.categoryKey}`)} · {m.langBadge}
+                    {t(`templates.categories.${m.categoryKey}`)}
                   </span>
                 </div>
+                <p className="mt-1 px-1 text-xs leading-5 text-muted-foreground">{m.description[locale]}</p>
               </button>
             );
           })}
@@ -132,19 +133,19 @@ export function TemplateGallery({
               <span className="truncate text-base font-bold">{sel.label}</span>
               <span
                 className={`shrink-0 rounded-md px-2 py-1 text-[0.65rem] font-bold tracking-wide ${
-                  sel.access === "pro" ? "bg-amber-500" : "bg-white/20"
+                  sel.access === "pro" ? "bg-amber-500 text-amber-950" : "bg-white/20"
                 }`}
               >
                 {sel.access === "pro" ? t("templates.premiumBadge") : t("templates.freeBadge")}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <div className="w-44">
+              <div className="w-44 text-foreground">
                 <UseTemplateButton
                   templateId={sel.id}
                   access={sel.access}
                   draft={drafts[sel.id]}
-                  plan={plan}
+                  entitlement={entitlement}
                   draftCount={draftCount}
                   isAuthed={isAuthed}
                 />

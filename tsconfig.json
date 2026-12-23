@@ -16,15 +16,11 @@
     "plugins": [
       {
         "name": "next"
-      },
-      {
-        "name": "workflow"
       }
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@premium": ["./src/templates/premium-empty.ts"],
-      "@premium/render": ["./src/templates/premium-render-empty.ts"]
+      "@premium": ["./src/templates/premium-empty.ts"]
     }
   },
   "include": [

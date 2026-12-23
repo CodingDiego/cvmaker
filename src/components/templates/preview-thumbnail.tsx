@@ -9,14 +9,12 @@ export function PreviewThumbnail({
   data,
   templateId,
   accentColor,
-  fontFamily,
   width = 280,
   height,
 }: {
   data: ResumeData;
   templateId: string;
   accentColor?: string;
-  fontFamily?: string;
   width?: number;
   /** Optional crop height (px). Defaults to the full page height. */
   height?: number;
@@ -29,7 +27,7 @@ export function PreviewThumbnail({
       aria-hidden
     >
       <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: PAGE_WIDTH }}>
-        <ResumePreview data={data} templateId={templateId} accentColor={accentColor} fontFamily={fontFamily} interactive={false} />
+        <ResumePreview data={data} templateId={templateId} accentColor={accentColor} firstPageOnly interactive={false} />
       </div>
     </div>
   );
